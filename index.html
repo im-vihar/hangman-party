@@ -77,7 +77,7 @@ button:disabled { cursor: default; }
 .heads button[aria-checked=true]::before { background: var(--c); transform: scale(1.15); }
 
 /* in a room: strip on top, game in the middle, chat on the side */
-body.room { grid-template-columns: minmax(0, 1fr) 290px; }
+body.room { grid-template-columns: minmax(0, 1fr) 320px; }
 #top { grid-area: 1 / 1; height: 60px; padding: 0 var(--pad); display: flex; align-items: center; gap: 20px; }
 #home img { width: 36px; height: 36px; display: block; }
 #info { font-weight: 500; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -116,6 +116,16 @@ body[data-look=game] #slots { left: calc(4% + 24px); right: 2%; }
 .slot .step { background: var(--mint); height: 0; transition: height .7s cubic-bezier(.3, 1.3, .5, 1); flex: none; margin: 0 -1px; }
 .slot .tag { height: var(--tag); flex: none; text-align: center; padding: 15px 3px 0; position: relative; }
 .slot .name { font: 400 17px/1.25 var(--big); color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crown { width: 17px; height: 15px; margin-right: 5px; vertical-align: -1px; }
+.crown path { fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+#boss { width: 40px; height: 44px; color: #ffd447; }
+#boss .crown { width: 27px; height: 23px; margin: 0; display: block; margin: auto; }
+#boss:hover { color: var(--cream); }
+.boss { display: grid; }
+.boss > div { display: flex; align-items: center; gap: 20px; border-top: 2px solid var(--line); height: 54px; }
+.boss b { font: 400 18px/1.2 var(--big); color: var(--c); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog .boss .link { margin: 0; } .link[data-sure] { color: var(--coral); }
+dialog .row { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .slot .sub { font-size: 16px; line-height: 1.35; white-space: nowrap; }
 .slot .pips { display: flex; justify-content: center; gap: 2px; height: 5px; margin: 8px auto 0; max-width: 110px; }
 .pips i { flex: 1; max-width: 12px; border-radius: 3px; background: #4a453d; transition: background .2s; }
@@ -198,15 +208,20 @@ body[data-look=end] .fig { max-height: 62%; margin-top: auto; }
 .mid .go { justify-content: center; }
 
 /* chat */
-#chat { grid-area: 1 / 2 / 3 / 3; border-left: 2px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--ink); }
+#chat { grid-area: 1 / 2 / 3 / 3; border-left: 2px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: #1e1b17; }
 #log { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 8px; display: flex; flex-direction: column; gap: 7px; overscroll-behavior: contain; }
 #log::before { content: ''; margin-top: auto; }
 #log p { overflow-wrap: anywhere; line-height: 1.35; }
 #log b { font: 400 16px/1.2 var(--big); color: var(--c); margin-right: 7px; }
 #log .sys { color: var(--dim); }
-#chat form { padding: 0 20px 22px; }
-#chat .field { height: 48px; font: 400 17px/1 Rubik, sans-serif; border-bottom-width: 4px; }
-#chatTop { display: none; }
+#chat form { padding: 8px 20px 20px; display: flex; }
+#chat .field { flex: 1; height: 50px; padding: 0 14px; font: 400 17px/1 Rubik, sans-serif; color: var(--ink); background: var(--cream); border: 0; border-radius: 6px 0 0 6px; caret-color: var(--ink); }
+#chat .field::placeholder { color: #6b6458; }
+#chat .field:focus { background: #fff; box-shadow: inset 0 0 0 3px var(--mint); }
+#send { height: 50px; padding: 0 16px; font: 400 17px/1 var(--big); color: var(--ink); background: var(--mint); border-radius: 0 6px 6px 0; }
+#chatTop { display: flex; justify-content: space-between; align-items: center; min-height: 60px; padding: 0 20px; border-bottom: 2px solid var(--line); }
+#chatTop h2 { font-size: 24px; }
+#chatBack { display: none; }
 #talk { display: none; }
 
 dialog { border: 2px solid var(--line); background: var(--ink); color: var(--cream); padding: 28px; width: min(430px, calc(100vw - 32px)); margin: auto; }
@@ -228,8 +243,7 @@ dialog .link { margin-top: 14px; }
   #talk { display: block; }
   #chat { position: fixed; inset: 0; z-index: 8; border: 0; visibility: hidden; transform: translateX(100%); transition: transform .28s cubic-bezier(.3, 0, .2, 1), visibility 0s .28s; }
   #chat.open { visibility: visible; transform: none; transition: transform .28s cubic-bezier(.3, 0, .2, 1); }
-  #chatTop { display: flex; justify-content: space-between; align-items: center; padding: 6px 20px; border-bottom: 2px solid var(--line); }
-  #chatTop h2 { font-size: 22px; }
+  #chatBack { display: block; }
 }
 @media (max-width: 640px) {
   :root { --tag: 60px; --pad: 16px; --bar: 8px; }
@@ -255,6 +269,7 @@ dialog .link { margin-top: 14px; }
   <button id="home" aria-label="Leave the room"><img src="logo.svg" alt=""></button>
   <div id="info"></div>
   <div id="clock" hidden></div>
+  <button id="boss" aria-label="Host controls" title="Host controls" hidden></button>
   <button id="mute" class="link"></button>
   <button id="talk" class="link">Chat</button>
   <button id="out" class="link">Leave</button>
@@ -267,7 +282,7 @@ dialog .link { margin-top: 14px; }
 <aside id="chat" aria-label="Chat" hidden>
   <div id="chatTop"><h2>Chat</h2><button id="chatBack" class="link">Back to the game</button></div>
   <div id="log" role="log"></div>
-  <form id="chatForm"><input id="chatIn" class="field" maxlength="200" placeholder="say something" aria-label="Message" autocomplete="off" enterkeyhint="send"></form>
+  <form id="chatForm"><input id="chatIn" class="field" maxlength="200" placeholder="say something" aria-label="Message" autocomplete="off" enterkeyhint="send"><button id="send">Send</button></form>
 </aside>
 <div id="live" class="sr" aria-live="polite"></div>
 <dialog id="box"></dialog>
@@ -660,14 +675,14 @@ subtly|in a way that's hard to notice`
    everyone gets the same messages in the same order, so everyone runs this
    and lands on the same game. nothing in here touches the page or the clock. */
 const LIVES = 6, ROOM_MAX = 8, COLS = 8;
-const PICK_MS = 45000, REVEAL_MS = 6500, TEAM_WAIT = 5000;
+const PICK_MS = 45000, REVEAL_MS = 6500, RACE_REVEAL_MS = 4000, TEAM_WAIT = 5000;
 const MODES = ['race', 'team', 'stump'], ROUNDS = [3, 5, 8], SECS = [45, 75, 120];
 
 const newState = () => ({
   host: null, phase: 'lobby', cfg: { mode: 'race', pack: 'mix', rounds: 5, secs: 75 },
   pl: [], n: 0, total: 0, q: [], w: '', clue: '', by: null, auto: false,
   st: 0, dl: 0, b: {}, last: null, saved: 0, setGot: 0,
-  chat: [], cn: 0
+  chat: [], cn: 0, ban: []
 });
 
 const online = S => S.pl.filter(p => p.on);
@@ -715,21 +730,22 @@ function maybeFinish(S, time, fx) {
   if (!open) finish(S, time, fx);
 }
 function finish(S, time, fx) {
-  S.phase = 'reveal'; S.dl = time + REVEAL_MS;
+  S.phase = 'reveal'; S.dl = time + (S.cfg.mode === 'race' ? RACE_REVEAL_MS : REVEAL_MS);
   if (S.cfg.mode === 'team') { if (S.b['*'].d === 1) S.saved++; }
   else {
     let wrong = 0, solved = 0;
     for (const id in S.b) {
       const b = S.b[id], p = player(S, id);
       wrong += b.x;
-      if (b.d === 1) { solved++; b.got = 50 + 10 * (LIVES - b.x) + ([30, 20, 10][b.p - 1] || 0); }
+      if (b.d === 1) { solved++; b.got = S.cfg.mode === 'race' ? 100 - 10 * b.x : 50 + 10 * (LIVES - b.x) + ([30, 20, 10][b.p - 1] || 0); }
       if (p) p.pts += b.got;
     }
     const setter = S.by && player(S, S.by);
     S.setGot = setter && solved && !S.auto ? wrong * 10 : 0;
     if (setter) setter.pts += S.setGot;
   }
-  post(S, `the word was ${S.w}`);
+  const first = S.cfg.mode === 'race' && S.pl.find(p => S.b[p.id]?.d === 1);
+  post(S, first ? `${first.name} got ${S.w}` : `the word was ${S.w}`);
   fx.push({ k: 'reveal' });
 }
 
@@ -738,7 +754,9 @@ function apply(S, e, id, nick, time) {
   const fx = [], me = player(S, id), isHost = S.host === id;
   switch (e.t) {
     case 'hi': {
+      if (S.ban.includes(id)) break;
       let p = me;
+      const here = !!me?.on;   // just moved to a new host, not news
       if (!p) {
         if (S.pl.length >= ROOM_MAX) {
           const gone = S.pl.findIndex(x => !x.on);
@@ -749,9 +767,9 @@ function apply(S, e, id, nick, time) {
         S.pl.push(p);
         if (S.cfg.mode === 'stump' && ['pick', 'play', 'reveal'].includes(S.phase)) { S.q.push(id); S.total = S.q.length; }
       }
-      fx.push({ k: 'join', id, back: !!me });
+      if (!here) fx.push({ k: 'join', id, back: !!me });
       p.on = true; p.nick = nick; p.name = cleanName(e.name); p.col = freeCol(S, e.col, id);
-      post(S, `${p.name} ${me ? 'came back' : 'joined'}`);
+      if (!here) post(S, `${p.name} ${me ? 'came back' : 'joined'}`);
       if (!S.host || !player(S, S.host)?.on) S.host = id;
       if (S.phase === 'play' && S.cfg.mode !== 'team' && S.by !== id && !S.b[id]) S.b[id] = newBoard();
       break;
@@ -820,6 +838,7 @@ function apply(S, e, id, nick, time) {
       if (solvedBy(S.w, b.g)) {
         b.d = 1; b.p = Object.values(S.b).filter(x => x.d === 1).length;
         fx.push({ k: 'solved', id });
+        if (S.cfg.mode === 'race') { finish(S, time, fx); break; }   // first one there takes it
       } else if (b.x >= LIVES) { b.d = 2; fx.push({ k: 'hanged', id }); }
       maybeFinish(S, time, fx);
       break;
@@ -843,6 +862,30 @@ function apply(S, e, id, nick, time) {
       if (!isHost || S.phase === 'lobby') break;
       S.phase = 'lobby'; S.pl = online(S); S.b = {}; S.w = ''; S.by = null;
       for (const p of S.pl) p.rdy = false;
+      break;
+    case 'kick': {
+      const p = player(S, e.id);
+      if (!isHost || !p || p === me) break;
+      S.pl = S.pl.filter(x => x !== p);
+      S.ban.push(p.id);
+      delete S.b[p.id];
+      post(S, `${p.name} was kicked`);
+      fx.push({ k: 'kicked', id: p.id });
+      if (S.phase === 'pick' && S.by === p.id) S.dl = time;
+      maybeFinish(S, time, fx);
+      break;
+    }
+    case 'host': {
+      const p = player(S, e.id);
+      if (!isHost || !p?.on || p === me) break;
+      S.host = p.id;
+      post(S, `${p.name} is the host now`);
+      break;
+    }
+    case 'skip':
+      if (!isHost) break;
+      if (S.phase === 'play') finish(S, time, fx);
+      else if (S.phase === 'pick' || S.phase === 'reveal') S.dl = time;
       break;
     case 'chat': {
       const x = cleanText(e.x, 200);
@@ -932,7 +975,11 @@ const Net = {
       this.S = d.sync; this.up = c; this.role = 'guest'; this.misses = 0; this.check = false;
       this.off = Date.now() - d.at;
       this.onstatus('in'); this.onchange([]);
-    } else if (d.e && this.S && this.up === c) this.onchange(apply(this.S, ...d.e));
+    } else if (d.e && this.S && this.up === c) {
+      const was = this.S.host;
+      this.onchange(apply(this.S, ...d.e));
+      if (d.e[0].t === 'host' && this.up === c && this.S.host !== was) this.moved(c);
+    } else if (d.kicked) { this.trying = null; this.onstatus('kicked'); }
     else if (d.dup) { this.trying = null; this.onstatus('dup'); }
     else if (d.full) { this.trying = null; this.onstatus('full'); }
     else if (d.no) {
@@ -944,6 +991,20 @@ const Net = {
     }
     else if (d.home) { this.trying = this.up = this.role = null; c.close(); this.onstatus('moving'); this.later(900, () => this.knock(this.base())); }
     else if (d.bye) this.lost();
+  },
+  /* the host picked someone else to be host */
+  moved(c) {
+    this.trying = this.up = this.role = null; this.misses = this.nos = 0;
+    this.onstatus('moving');
+    c.close();
+    this.S.host === this.pid ? this.host() : this.later(400, () => this.follow());
+  },
+  handOff() {
+    const to = player(this.S, this.S.host).nick, old = [...this.conns.values()], doors = [this.door, ...this.spare];
+    this.conns.clear(); this.door = null; this.spare = []; this.role = null; this.misses = this.nos = 0; this.off = 0;
+    this.onstatus('moving');
+    setTimeout(() => { old.forEach(p => p.c.close()); doors.forEach(d => d?.destroy()); }, 400);   // let the news get out first
+    this.later(700, () => this.knock(to));
   },
   /* host said bye, or went quiet. quiet might just be us (phone was asleep),
      so check they're really gone before anyone takes over */
@@ -989,7 +1050,7 @@ const Net = {
     const now = this.now();
     this.role = 'host'; this.trying = this.up = null;
     this.S ||= newState();
-    this.S.chat ||= []; this.S.cn ||= 0;
+    this.S.chat ||= []; this.S.cn ||= 0; this.S.ban ||= [];
     if (alone) for (const p of [...this.S.pl]) if (p.on && p.id !== this.pid) apply(this.S, { t: 'leave' }, p.id, p.nick, now);
     // clocks differ a bit, keep the round ending when it was going to
     const slip = Date.now() - now;
@@ -1056,6 +1117,7 @@ const Net = {
         const id = d.hi.pid;
         if (typeof id !== 'string' || !/^[a-z0-9]{8}$/.test(id) ) return c.close();
         if (id === this.pid) return c.send({ dup: 1 });
+        if (this.S.ban.includes(id)) return c.send({ kicked: 1 });
         this.take({ t: 'hi', name: d.hi.name, col: d.hi.col }, id, c.peer);
         if (!player(this.S, id)) return c.send({ full: 1 });
         const old = this.conns.get(id);
@@ -1084,6 +1146,12 @@ const Net = {
     const e = [m, id, nick, Date.now()];
     this.shout({ e, at: e[3] });
     this.onchange(apply(this.S, ...e));
+    if (m.t === 'kick' && !player(this.S, m.id)) {
+      const p = this.conns.get(m.id);
+      this.conns.delete(m.id);
+      if (p) setTimeout(() => p.c.close(), 400);
+    }
+    if (m.t === 'host' && this.role === 'host' && this.S.host !== this.pid) this.handOff();
   },
   shout(d) { for (const { c } of this.conns.values()) if (c.open) c.send(d); },
   send(m) {
@@ -1132,7 +1200,7 @@ const COL = ['#f2ead9', '#ffd447', '#ff9ec4', '#ff7a59', '#8ec5ff', '#c9a8ff', '
 const COL_NAME = ['cream', 'yellow', 'pink', 'coral', 'blue', 'lilac', 'tan', 'lime'];
 const SAYS = ['nice', 'how', 'lol', 'unlucky', 'hurry up', 'robbed'];
 const MODE_TEXT = {
-  race: ['Race', 'Same word for everyone. Be quick, be right, get points.'],
+  race: ['Race', 'Same word for everyone. First to get it takes the round.'],
   team: ['Together', 'One word, six lives, all of you. No guessing twice in a row.'],
   stump: ['Stump them', 'Take turns picking a word. Points for wrong guesses, but nothing if nobody gets it.']
 };
@@ -1223,12 +1291,19 @@ function pose(f, { x = LIVES, stand = false, up = false, face = 'ok' }) {
 }
 const kick = (f, c) => { f.classList.remove(c); f.getBoundingClientRect(); f.classList.add(c); f.addEventListener('animationend', () => f.classList.remove(c), { once: true }); };
 
+function crownIcon(label) {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 20 17'); s.setAttribute('class', 'crown');
+  label ? (s.setAttribute('role', 'img'), s.setAttribute('aria-label', label)) : s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<path d="M2 4.5 6.3 8 10 2l3.7 6L18 4.5 16.4 15H3.6Z"/>';
+  return s;
+}
 const slots = new Map();
 function slotFor(id) {
   let s = slots.get(id);
   if (!s) {
-    const fig = figure(), name = el('div', { class: 'name' }), sub = el('div', { class: 'sub' }), step = el('div', { class: 'step' });
-    s = { el: el('div', { class: 'slot' }, fig, step, el('div', { class: 'tag' }, name, sub)), fig, name, sub, step };
+    const fig = figure(), label = el('span'), name = el('div', { class: 'name' }, label), sub = el('div', { class: 'sub' }), step = el('div', { class: 'step' });
+    s = { el: el('div', { class: 'slot' }, fig, step, el('div', { class: 'tag' }, name, sub)), fig, name, label, sub, step };
     slots.set(id, s);
   }
   return s;
@@ -1245,7 +1320,9 @@ function drawPeople(people) {
     s.el.style.setProperty('--c', COL[p.col] || COL[0]);
     s.el.classList.toggle('off', !!p.off); s.el.classList.toggle('me', p.id === Net.pid);
     s.step.style.height = (p.step || 0) + 'px'; s.el.style.setProperty('--up', (p.step || 0) + 'px');
-    setText(s.name, p.name);
+    setText(s.label, p.name);
+    const crown = s.name.querySelector('svg');
+    if (p.host && !crown) s.name.prepend(crownIcon('host')); else if (!p.host && crown) crown.remove();
     if (p.pips) {
       if (s.sub.className !== 'pips' || s.sub.children.length !== p.pips[1]) {
         s.sub.className = 'pips'; s.sub.replaceChildren(...Array.from({ length: p.pips[1] }, () => el('i')));
@@ -1434,6 +1511,7 @@ function openRoom() {
 }
 function leave(why = '') {
   Net.close();
+  $('#box').close();
   mode = 'out'; invited = ''; status = why; waiting.clear();
   tab.set('room', null); tab.set('game', null);
   history.replaceState(null, '', location.pathname);
@@ -1461,6 +1539,7 @@ function drawChat(S) {
 chatIn.placeholder = narrow.matches ? 'say something' : 'press enter to chat';
 $('#talk').onclick = () => { chat.classList.add('open'); log.scrollTop = log.scrollHeight; drawChat(Net.S); chatIn.focus({ preventScroll: true }); };
 $('#chatBack').onclick = () => { chat.classList.remove('open'); chatIn.blur(); };
+$('#send').onpointerdown = e => e.preventDefault();   // keep the phone keyboard up
 $('#chatForm').onsubmit = e => {
   e.preventDefault();
   const x = chatIn.value.trim();
@@ -1487,6 +1566,7 @@ let netState = '';
 Net.onstatus = s => {
   netState = s;
   if (s === 'full') return leave("that room's full, 8 is the limit");
+  if (s === 'kicked') return leave("you got kicked from that room, so you can't go back in");
   if (s === 'dead') return leave("couldn't get through to that room. being on the same wifi helps, or make a new one");
   if (s === 'dup') { Net.pid = newPid(); return enter(Net.code, false); }   // copied tab, make it its own person
   const j = $('#joining');
@@ -1523,7 +1603,7 @@ function flash(t, ms = 2200) { flashText = t; flashEnd = Date.now() + ms; const 
 
 Net.onchange = fx => {
   const S = Net.S;
-  if (!player(S, Net.pid)) return;
+  if (!player(S, Net.pid) && !fx.some(f => f.k === 'kicked' && f.id === Net.pid)) return;
   if (S.w) noteSeen(S.w);
   if (fx.some(f => f.k === 'reveal')) say(`the word was ${S.w}`);
   for (const f of fx) {
@@ -1551,7 +1631,12 @@ Net.onchange = fx => {
     }
     if (f.k === 'join' && !mineToo) { Sound.join(); flash(`${who} ${f.back ? 'came back' : 'is here'}`); }
     if (f.k === 'left') flash(`${f.n} left`);
-    if (f.k === 'timeup') { Sound.hanged(); if (!team && S.b[Net.pid]?.d === 0) { const s = store.get('stats', {}); s.run = 0; store.set('stats', s); } }
+    if (f.k === 'timeup') Sound.hanged();
+    if (f.k === 'reveal') {
+      waiting.clear(); flashEnd = 0;
+      if (!team && S.b[Net.pid]?.d === 0) { const s = store.get('stats', {}); s.run = 0; store.set('stats', s); }
+    }
+    if (f.k === 'kicked') { if (mineToo) return leave('you got kicked. rude'); Sound.miss(); }
     if (f.k === 'end') finale(S);
   }
   tab.set('game', { code: Net.code, S });
@@ -1590,6 +1675,32 @@ function showStats() {
     el('button', { class: 'link', onclick() { $('#box').close(); } }, 'Close'));
   $('#box').showModal();
 }
+/* ---- host stuff ---- */
+$('#boss').append(crownIcon());
+$('#boss').onclick = () => { $('#box').dataset.key = ''; $('#box').dataset.boss = 1; drawBoss(Net.S); $('#box').showModal(); };
+$('#box').onclose = () => { delete $('#box').dataset.boss; };
+function drawBoss(S) {
+  const box = $('#box');
+  if (!box.dataset.boss) return;
+  if (mode !== 'in' || S.host !== Net.pid) return box.close();
+  const others = S.pl.filter(p => p.id !== Net.pid), key = S.phase + JSON.stringify(others.map(p => [p.id, p.name, p.on, p.col]));
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const skip = { play: 'Skip this word', reveal: 'Next word now', pick: 'Pick a word for them' }[S.phase];
+  box.replaceChildren(el('h2', {}, "You're the host"),
+    others.length ? el('div', { class: 'boss' }, others.map(p => el('div', { style: '--c:' + COL[p.col] },
+      el('b', {}, p.name),
+      p.on && el('button', { class: 'link', 'aria-label': `Make ${p.name} host`, onclick() { act({ t: 'host', id: p.id }); box.close(); } }, 'Make host'),
+      el('button', { class: 'link', 'aria-label': `Kick ${p.name}`, onclick(e) {   // ask once, they can't come back
+        const b = e.currentTarget;
+        if (b.dataset.sure) return act({ t: 'kick', id: p.id });
+        b.dataset.sure = 1; setText(b, 'Sure?'); b.setAttribute('aria-label', `Really kick ${p.name}?`);
+      } }, 'Kick')))) : el('p', { class: 'note' }, 'nobody to boss around yet'),
+    el('div', { class: 'row' },
+      skip && el('button', { class: 'link', onclick() { act({ t: 'skip' }); box.close(); } }, skip),
+      S.phase !== 'lobby' && el('button', { class: 'link', onclick() { act({ t: 'lobby' }); box.close(); } }, 'End the game'),
+      el('button', { class: 'link', onclick() { box.close(); } }, 'Close')));
+}
 $('#box').onclick = e => { if (e.target === $('#box')) $('#box').close(); };
 
 /* ---- drawing the room ---- */
@@ -1609,7 +1720,7 @@ function people(S) {
   const out = [], team = S.cfg.mode === 'team', letterCount = letters(S.w).length;
   const ranked = [...S.pl].sort((a, b) => b.pts - a.pts), best = ranked[0]?.pts;
   for (const p of S.phase === 'end' && !team ? ranked : S.pl) {
-    const b = team ? null : S.b[p.id], v = { id: p.id, name: p.name, col: p.col, off: !p.on };
+    const b = team ? null : S.b[p.id], v = { id: p.id, name: p.name, col: p.col, off: !p.on, host: p.id === S.host };
     const stand = (up, face = up ? 'happy' : 'ok') => ({ stand: true, up, face });
     if (S.phase === 'lobby') { v.pose = stand(p.rdy || p.id === S.host); v.sub = p.id === S.host ? 'host' : p.rdy ? 'ready' : S.pl.length > 5 ? '' : 'not ready'; }
     else if (S.phase === 'end') {
@@ -1622,7 +1733,7 @@ function people(S) {
       const seen = p.id === Net.pid && S.phase === 'play' ? b.g + [...waiting.keys()].join('') : b.g;
       v.pose = b.d === 1 ? stand(true) : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' };
       if (S.phase === 'play' && !b.d) v.pips = [letters(S.w).filter(l => seen.includes(l)).length, letterCount];
-      else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : 'nothing') : b.d === 1 ? 'got it' : 'dead';
+      else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : S.cfg.mode !== 'race' ? 'nothing' : b.d === 2 ? 'dead' : 'too slow') : b.d === 1 ? 'got it' : 'dead';
     } else {
       const setter = p.id === S.by, saved = team && S.b['*']?.d === 1;
       v.pose = stand(saved || (setter && S.phase === 'play'), team && S.b['*']?.d === 2 ? 'worry' : saved || setter ? 'happy' : 'ok');
@@ -1640,7 +1751,9 @@ function people(S) {
 
 function topStrip(S) {
   const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info');
-  setText(info, netState === 'moving' ? 'Host left, finding a new one' : netState !== 'in' ? 'Getting you back in' : playing ? `Word ${S.n} of ${S.total}` : '');
+  setText(info, netState === 'moving' ? 'Switching host' : netState !== 'in' ? 'Getting you back in' : playing ? `Word ${S.n} of ${S.total}` : '');
+  $('#boss').hidden = S.host !== Net.pid;
+  drawBoss(S);
   const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st;
   clock.hidden = !show;
   if (show) {
@@ -1762,6 +1875,10 @@ function playView(S) {
 function sayLine(S, b, setter, over) {
   if (over) {
     const s = Math.max(1, Math.ceil((S.dl - Net.now()) / 1000));
+    if (S.cfg.mode === 'race') {
+      const won = Object.keys(S.b).find(id => S.b[id].d === 1);
+      return `${won ? `${nameOf(won)} got it${S.pl.length > 1 ? ' first' : ''}` : 'nobody got it'}${S.clue ? '. ' + S.clue : ''}`;
+    }
     return (S.clue ? S.clue + '. ' : '') + (S.n < S.total ? `next one in ${s}` : 'scores coming up');
   }
   if (Date.now() < flashEnd) return flashText;

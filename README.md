@@ -6,11 +6,12 @@ online hangman with your friends. make a room, send the link, try not to hang.
 
 ## features
 
-- race: everyone gets the same word, faster + cleaner gets more points
+- race: everyone gets the same word, first one to get it takes the round. wrong guesses cost you points
 - together: one word, six lives between all of you, no guessing twice in a row
 - stump them: take turns picking a word. you get points for wrong guesses, but nothing if nobody gets it
 - up to 8 people, or just you if they're all asleep
 - 380 words: animals, tech, food, aussie, hard. you find out what the weird ones mean after
+- the host gets a crown. click it to kick people, skip a word, end the game or make someone else host
 - host leaves? the next person takes over and the game keeps going
 - refresh or lose wifi and you're put back where you were
 - chat, no filter because they're your friends
