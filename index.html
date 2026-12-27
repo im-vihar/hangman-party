@@ -50,7 +50,7 @@ button:disabled { cursor: default; }
 .link:hover { text-decoration-thickness: 4px; }
 
 /* the wall and the gallows. the whole page is one gallows. */
-#wall { position: relative; flex: 1 1 auto; min-height: 270px; background: var(--mint); color: var(--ink); overflow: hidden; }
+#wall { position: relative; flex: 1 1 auto; margin-top: -1px; min-height: 270px; background: var(--mint); color: var(--ink); overflow: hidden; }
 #wall::after { content: ''; position: absolute; inset: auto 0 0; height: var(--tag); background: var(--ink); }
 #beam, #post { position: absolute; background: var(--ink); z-index: 2; }
 #beam { left: calc(var(--side) - var(--bar)); right: 0; top: 0; height: var(--bar); border-radius: var(--bar) 0 0 var(--bar); }
@@ -71,6 +71,7 @@ button:disabled { cursor: default; }
 #sign h2 { font-size: clamp(30px, 5.2vw, 60px); }
 #sign p { font-size: 18px; max-width: 34ch; margin-top: 6px; }
 #sign .btn { margin-top: 14px; }
+#sign.count { left: calc(var(--side) + var(--bar) + 8px); right: calc(var(--side) - 8px); top: auto; bottom: calc(var(--tag) + 4vh); text-align: center; }
 #sign.count h2 { font-size: clamp(90px, 20vh, 190px); animation: pop .45s cubic-bezier(.3, 1.7, .5, 1); }
 @keyframes pop { from { transform: scale(.4); } }
 
@@ -106,7 +107,7 @@ body[data-look=lobby] .fig, body[data-look=end] .fig { max-height: 54%; margin-t
 .fig .body { transform-origin: 50px -60px; transition: transform .5s cubic-bezier(.4, 0, .6, 1.4); }
 .fig .arm { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50px 104px; }
 .fig .leg { transition: transform .35s; transform-origin: 50px 146px; }
-.fig.stand .rope { transform: translateY(-420px); }
+.fig.stand .rope { transform: translateY(-1000px); }
 .fig.stand .body { transform: translateY(19px); }
 .fig.up .armL { transform: rotate(74deg) scale(1.22); }
 .fig.up .armR { transform: rotate(-74deg) scale(1.22); }
@@ -123,8 +124,8 @@ body[data-look=lobby] .fig, body[data-look=end] .fig { max-height: 54%; margin-t
 .fig .thin { stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; fill: none; }
 
 /* the ground */
-#ground { background: var(--ink); flex: none; overflow: hidden; transition: height .4s cubic-bezier(.3, 0, .2, 1); }
-#panel { padding: 14px var(--side) max(26px, env(safe-area-inset-bottom)); max-width: 1180px; margin: 0 auto; transition: opacity .16s; }
+#ground { background: var(--ink); flex: none; margin-top: -1px; position: relative; overflow: hidden; transition: height .4s cubic-bezier(.3, 0, .2, 1); }
+#panel { padding: 14px var(--side) max(26px, env(safe-area-inset-bottom)); transition: opacity .16s; }
 #panel.swap, #sign.swap { opacity: 0; }
 
 .btn { background: var(--mint); color: var(--ink); font: 400 19px/1 var(--big); padding: 0 24px; height: 54px; border-radius: 6px; transition: transform .1s; white-space: nowrap; }
@@ -138,7 +139,7 @@ body[data-look=lobby] .fig, body[data-look=end] .fig { max-height: 54%; margin-t
 .field:focus { outline: none; border-color: var(--mint); }
 label, .lab { display: block; font-weight: 500; }
 
-.start { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px 40px; align-items: end; }
+.start { display: grid; grid-template-columns: minmax(0, 520px) auto auto; justify-content: space-between; gap: 18px 40px; align-items: end; }
 .heads { display: flex; gap: 8px; height: 54px; align-items: center; }
 .heads button { width: 36px; height: 44px; display: grid; place-items: center; }
 .heads button::before { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 6px solid var(--c); transition: background .15s, transform .15s; }
@@ -181,10 +182,10 @@ label, .lab { display: block; font-weight: 500; }
   width: min(62px, calc((100vw - var(--side) * 2 - 54px) / 10)); height: 50px; border-radius: 6px; background: var(--cream); color: var(--ink);
   font: 400 22px/1 var(--big); padding-bottom: 3px; position: relative; transition: transform .08s, background .15s, color .15s;
 }
-.key:hover:not(:disabled) { background: #fff; }
-.key:active:not(:disabled), .key.wait { transform: scale(.9); }
-.key.yes { background: var(--mint); }
-.key.no { background: #2c2823; color: var(--dim); }
+.key:hover:not([aria-disabled=true]) { background: #fff; }
+.key:active:not([aria-disabled=true]) { transform: scale(.9); }
+#panel .key.yes { background: var(--mint); }
+#panel .key.no { background: #2c2823; color: var(--dim); }
 .key.no::after { content: ''; position: absolute; left: 24%; right: 24%; top: 50%; height: 4px; border-radius: 2px; background: var(--coral); rotate: -38deg; }
 .keys.shut .key:not(.yes):not(.no) { opacity: .45; }
 .says { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin-top: 8px; }
@@ -220,7 +221,13 @@ dialog :focus-visible { outline-color: var(--ink); }
   .key { width: calc((100vw - 32px - 45px) / 10); }
   .under { gap: 10px 20px; } .under form { flex: 1 1 100%; } .under .field { flex: 1; }
   #sign p { font-size: 16px; max-width: 26ch; }
-  .crowd .slot .sub.pts { font-size: 13px; }
+  body[data-look=lobby] #wall { min-height: 318px; }
+  body[data-look=lobby] .fig { max-height: 42%; }
+  body[data-look=game] #wall { min-height: 190px; }
+  .mode { padding: 7px 0; }
+  .mode[aria-checked=false] span { display: none; }
+  .crowd .slot .name { font-size: 13px; text-overflow: clip; } .crowd .slot .sub { font-size: 13px; overflow: hidden; }
+  .crowd .slot.me { flex-grow: 1.5; }
 }
 @media (max-height: 720px) and (min-width: 761px) { #wall { min-height: 230px; } .key { height: 44px; } #say { margin: 8px 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
@@ -823,7 +830,7 @@ function apply(S, e, id, nick, time) {
 const Net = {
   pid: null, name: '', col: 0,
   code: null, addr: null, S: null, role: null, peer: null, door: null, up: null,
-  conns: new Map(), off: null, run: 0, onchange() {}, onstatus() {},
+  conns: new Map(), spare: [], off: null, run: 0, onchange() {}, onstatus() {},
 
   base() { return 'hmparty-' + this.code; },
   now() { return Date.now() - (this.role === 'host' ? 0 : this.off ?? 0); },
@@ -838,23 +845,25 @@ const Net = {
     p.on('open', () => {
       if (run !== this.run || this.role || this.started) return;
       this.started = true;
-      fresh ? this.host() : this.knock(this.base());
+      if (fresh) this.host();
     });
     p.on('connection', c => { if (run === this.run) this.greet(c); });
     p.on('error', e => { if (run === this.run) this.oops(e); });
     p.on('disconnected', () => { if (run === this.run) this.later(1500, () => { if (!p.destroyed && p.disconnected) p.reconnect(); }); });
     this.later(12000, () => { if (!this.started) this.onstatus('offline'); });
     this.loop = setInterval(() => this.tick(), 200);
+    if (!fresh) this.claim(true);
   },
   close() {
     this.run++;
     clearInterval(this.loop);
     if (this.role === 'host') this.shout({ bye: 1 });
     else if (this.up?.open) this.up.send({ bye: 1 });
-    const old = [this.peer, this.door];
+    const old = [this.peer, this.door, ...this.spare];
+    this.spare = [];
     this.peer = this.door = this.up = null;
     this.conns.clear();
-    this.role = this.code = null; this.started = false;
+    this.role = this.code = null; this.started = this.check = false;
     setTimeout(() => old.forEach(p => p?.destroy()), 150);   // let the goodbye get out first
   },
   oops(e) {
@@ -868,7 +877,9 @@ const Net = {
   /* ---- guest ---- */
   knock(to) {
     this.up = null; this.target = to; this.heard = Date.now();
-    const run = this.run, c = this.peer.connect(to, { reliable: true, serialization: 'json' });
+    const run = this.run;
+    if (!this.peer.open) return this.peer.once('open', () => { if (run === this.run) this.knock(to); });
+    const c = this.peer.connect(to, { reliable: true, serialization: 'json' });
     if (!c) return this.later(1500, () => this.nobody());
     this.trying = c;
     c.on('open', () => {
@@ -878,34 +889,43 @@ const Net = {
     });
     c.on('data', d => { if (run === this.run && this.trying === c) this.hear(c, d); });
     c.on('close', () => { if (run === this.run && this.trying === c) this.lost(); });
-    this.later(9000, () => { if (this.trying === c && this.up !== c) { this.trying = null; c.close(); this.nobody(); } });
+    this.later(this.check ? 4000 : 7000, () => { if (this.trying === c && this.up !== c) { this.trying = null; c.close(); this.nobody(); } });
   },
   hear(c, d) {
     if (!d || typeof d !== 'object') return;
     this.heard = Date.now();
     if (d.at) { const o = Date.now() - d.at; this.off = this.off === null ? o : Math.min(this.off, o); }
     if (d.sync) {
-      this.S = d.sync; this.up = c; this.role = 'guest'; this.misses = 0;
+      this.S = d.sync; this.up = c; this.role = 'guest'; this.misses = 0; this.check = false;
       this.off = Date.now() - d.at;
       this.onstatus('in'); this.onchange([]);
     } else if (d.e && this.S && this.up === c) this.onchange(apply(this.S, ...d.e));
+    else if (d.dup) { this.trying = null; this.onstatus('dup'); }
     else if (d.full) { this.trying = null; this.onstatus('full'); }
     else if (d.no) {
       // they haven't noticed the old host is gone yet, so ask again
       this.trying = null;
+      if (this.check) return this.pass();
       const to = this.S && ++this.nos < 14 ? this.target : this.base();
       this.later(900, () => this.knock(to));
     }
+    else if (d.home) { this.trying = this.up = this.role = null; c.close(); this.onstatus('moving'); this.later(900, () => this.knock(this.base())); }
     else if (d.bye) this.lost();
   },
-  /* host went quiet or said bye */
-  lost() {
+  /* host said bye, or went quiet. quiet might just be us (phone was asleep),
+     so check they're really gone before anyone takes over */
+  lost(quiet) {
     if (this.role === 'host' || !this.trying) return;
     const c = this.trying;
     this.trying = this.up = null; this.role = null; this.misses = this.nos = 0;
     c.close();
-    if (!this.S) return this.later(1000, () => this.knock(this.base()));
+    if (!this.S) return this.later(300, () => this.claim(true));
     this.onstatus('moving');
+    if (quiet) { this.check = true; return this.knock(this.base()); }
+    this.pass();
+  },
+  pass() {
+    this.check = false;
     const h = player(this.S, this.S.host);
     if (h) apply(this.S, { t: 'leave' }, h.id, h.nick, this.now());
     this.follow();
@@ -919,15 +939,16 @@ const Net = {
   nobody() {
     if (this.role) return;
     this.trying = null;
+    if (this.check) return this.pass();
     const n = ++this.misses;
     if (this.S && this.target !== this.base()) {
       if (n % 3) return this.later(900, () => this.knock(this.target));
-      const h = player(this.S, this.S.host);
-      if (h) apply(this.S, { t: 'leave' }, h.id, h.nick, this.now());
-      return this.follow();
+      return this.pass();
     }
-    // empty room, give a host who's mid refresh a moment, then it's ours
-    n < 5 ? this.later(1000, () => this.knock(this.base())) : this.host(true);
+    // the address is taken but nobody picked up. either they just left or we can't get through
+    this.onstatus('quiet');
+    if (n < 3) return this.later(500, () => this.claim(true));
+    this.S ? this.host(true) : this.onstatus('dead');
   },
 
   /* ---- host ---- */
@@ -944,32 +965,69 @@ const Net = {
     this.S.host = this.pid;
     this.onstatus('in'); this.onchange([]);
     this.claims = 0; this.claim();
+    // anyone who never made it over is gone
+    this.later(15000, () => { if (this.role === 'host') for (const p of [...this.S.pl]) if (p.on && p.id !== this.pid && !this.conns.has(p.id)) this.take({ t: 'leave' }, p.id, p.nick); });
   },
-  /* the room link points at this address, so the host has to hold it */
-  claim() {
-    if (this.role !== 'host') return;
+  /* the room link points at this address, so the host has to hold it.
+     it's also the quickest way in: if it's free the room is empty and yours,
+     if it's taken there's someone to connect to */
+  claim(joining) {
+    if (joining ? this.role : this.role !== 'host' || this.door) return;
     const run = this.run, d = this.door = new Peer(this.base(), { debug: 0 });
-    const again = ms => { if (run === this.run && this.door === d) { this.door = null; d.destroy(); this.later(ms, () => this.claim()); } };
-    d.on('open', () => { this.held = true; });
+    let was = false;
+    d.on('open', () => { was = true; if (joining && !this.role && run === this.run && this.door === d) this.host(true); });
     d.on('connection', c => { if (run === this.run) this.greet(c); });
-    d.on('error', e => { if (e.type !== 'peer-unavailable') again(Math.min(700 * ++this.claims, 5000)); });
-    d.on('disconnected', () => { if (run === this.run && this.door === d) setTimeout(() => { if (!d.destroyed && d.disconnected) d.reconnect(); }, 1500); });
+    d.on('error', e => {
+      // losing the matchmaking server is fine, friends already here stay connected
+      if (run !== this.run || this.door !== d || (was && e.type !== 'unavailable-id')) return;
+      this.door = null;
+      was ? this.spare.push(d) : d.destroy();
+      if (!this.role) return e.type === 'unavailable-id' ? this.knock(this.base()) : this.later(1500, () => this.claim(true));
+      if (++this.claims < 4 || this.claims % 4 === 0) this.probe();
+      this.later(Math.min(700 * this.claims, 5000), () => this.claim());
+    });
+    d.on('disconnected', () => this.later(1500, () => { if (this.door === d && !d.destroyed && d.disconnected) d.reconnect(); }));
+  },
+  /* someone else has the room's address. if they're really there, the smaller
+     half moves over so it goes back to being one room */
+  probe() {
+    const run = this.run, c = this.peer.connect(this.base(), { reliable: true, serialization: 'json' });
+    if (!c) return;
+    c.on('open', () => c.send({ who: 1 }));
+    c.on('data', d => {
+      if (run !== this.run || this.role !== 'host' || !d?.here) return;
+      if (d.here < online(this.S).length) c.send({ yield: 1 });
+      else { this.shout({ home: 1 }); setTimeout(() => { if (run === this.run) this.stepDown(this.base()); }, 200); }
+    });
+    setTimeout(() => c.close(), 6000);
+  },
+  stepDown(to) {
+    this.role = null; this.misses = this.nos = 0;
+    for (const d of [this.door, ...this.spare]) d?.destroy();
+    this.door = null; this.spare = [];
+    for (const p of this.conns.values()) p.c.close();
+    this.conns.clear();
+    this.onstatus('moving');
+    this.later(500, () => this.knock(to));
   },
   greet(c) {
     const run = this.run;
     let p = null, n = 0, t = 0;
     c.on('data', d => {
       if (run !== this.run || !d || typeof d !== 'object') return;
+      if (d.who) { if (this.role === 'host') c.send({ here: online(this.S).length }); return; }
+      if (d.yield && !p) { if (this.role === 'host' && !this.conns.size) this.stepDown(c.peer); return; }
       if (d.hi && !p) {
         if (this.role !== 'host') return c.send({ no: 1 });
         const id = d.hi.pid;
-        if (typeof id !== 'string' || !/^[a-z0-9]{8}$/.test(id) || id === this.pid) return c.close();
+        if (typeof id !== 'string' || !/^[a-z0-9]{8}$/.test(id) ) return c.close();
+        if (id === this.pid) return c.send({ dup: 1 });
         this.take({ t: 'hi', name: d.hi.name, col: d.hi.col }, id, c.peer);
         if (!player(this.S, id)) return c.send({ full: 1 });
         const old = this.conns.get(id);
         p = { c, id, nick: c.peer, heard: Date.now() };
         this.conns.set(id, p);
-        old?.c.close();
+        if (old) { if (old.c.open) old.c.send({ dup: 1 }); setTimeout(() => old.c.close(), 300); }
         c.send({ sync: this.S, at: Date.now() });
         return;
       }
@@ -1008,7 +1066,7 @@ const Net = {
       if (this.role === 'host') this.shout({ at: now });
       else if (this.up?.open) this.up.send({ ping: 1 });
     }
-    if (this.role === 'guest' && now - this.heard > 9000) return this.lost();
+    if (this.role === 'guest' && now - this.heard > 9000) return this.lost(true);
     if (this.role !== 'host') return;
     for (const p of [...this.conns.values()]) if (now - p.heard > 12000) this.gone(p);
     if (!['pick', 'play', 'reveal'].includes(S.phase) || now < S.dl) return;
@@ -1072,11 +1130,13 @@ const many = (n, w) => n + ' ' + w + (n === 1 ? '' : w.endsWith('s') ? 'es' : 's
 /* ---- sound ---- */
 const Sound = {
   on: store.get('sound', true), ctx: null,
-  note(f, at = 0, len = .12, type = 'triangle', vol = .16, to) {
+  wake() {   // phones only allow sound that starts from a tap
     if (!this.on) return;
+    try { this.ctx ||= new AudioContext(); if (this.ctx.state !== 'running') this.ctx.resume(); } catch {}
+  },
+  note(f, at = 0, len = .12, type = 'triangle', vol = .16, to) {
+    if (!this.on || this.ctx?.state !== 'running') return;
     try {
-      this.ctx ||= new AudioContext();
-      if (this.ctx.state === 'suspended') this.ctx.resume();
       const t = this.ctx.currentTime + at, o = this.ctx.createOscillator(), g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(f, t);
       if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
@@ -1093,7 +1153,8 @@ const Sound = {
   win() { [523, 523, 659, 784, 659, 1047].forEach((f, i) => this.note(f, i * .12, .26)); }
 };
 const paintMute = () => setText($('#mute'), Sound.on ? 'Sound on' : 'Sound off');
-$('#mute').onclick = () => { Sound.on = !Sound.on; store.set('sound', Sound.on); paintMute(); if (Sound.on) Sound.hit(); };
+$('#mute').onclick = () => { Sound.on = !Sound.on; store.set('sound', Sound.on); paintMute(); Sound.wake(); if (Sound.on) Sound.hit(); };
+for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, () => Sound.wake(), { passive: true });
 
 /* ---- people ---- */
 const NS = 'http://www.w3.org/2000/svg';
@@ -1150,7 +1211,7 @@ function drawPeople(people) {
     const s = slotFor(p.id);
     if (box.children[i] !== s.el) box.insertBefore(s.el, box.children[i] || null);
     s.el.style.setProperty('--c', COL[p.col] || COL[0]);
-    s.el.classList.toggle('off', !!p.off);
+    s.el.classList.toggle('off', !!p.off); s.el.classList.toggle('me', p.id === Net.pid);
     s.step.style.height = (p.step || 0) + 'px';
     setText(s.name, p.name);
     if (p.pips) {
@@ -1178,15 +1239,16 @@ function bubble(id, text) {
 
 /* ---- swapping what's on the sign and in the ground ---- */
 const panel = $('#panel'), ground = $('#ground'), sign = $('#sign');
-let panelKey = '', signKey = '', panelTimer, signTimer;
+let panelKey = '', signKey = '', panelTimer, signTimer, swapping = false;
 new ResizeObserver(() => { ground.style.height = panel.offsetHeight + 'px'; }).observe(panel);
 function setPanel(key, make, after) {
-  if (key === panelKey) return after?.();
+  if (key === panelKey) return swapping ? undefined : after?.();
   const first = !panelKey;
   panelKey = key;
   clearTimeout(panelTimer);
-  const put = () => { panel.replaceChildren(...[make()].flat()); panel.classList.remove('swap'); after?.(); panel.querySelector('[data-focus]')?.focus({ preventScroll: true }); };
+  const put = () => { swapping = false; panel.replaceChildren(...[make()].flat()); panel.classList.remove('swap'); after?.(); panel.querySelector('[data-focus]')?.focus({ preventScroll: true }); };
   if (first) return put();
+  swapping = true;
   panel.classList.add('swap');
   panelTimer = setTimeout(put, 160);
 }
@@ -1261,6 +1323,12 @@ function showHome() {
   });
 }
 
+function newPid() {
+  const id = Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.random() * 36 | 0]).join('');
+  tab.set('pid', id);
+  return id;
+}
+
 /* ---- in and out of rooms ---- */
 let waiting = new Map(), mode = 'out', shown = null, ended = '';
 function enter(code, fresh, saved) {
@@ -1294,7 +1362,10 @@ let netState = '';
 Net.onstatus = s => {
   netState = s;
   if (s === 'full') return leave("that room's full, 8 is the limit");
+  if (s === 'dead') return leave("couldn't get through to that room. being on the same wifi helps, or make a new one");
+  if (s === 'dup') { Net.pid = newPid(); return enter(Net.code, false); }   // copied tab, make it its own person
   const j = $('#joining');
+  if (j && s === 'quiet') setText(j, "Someone's there but not answering, trying again");
   if (j && s === 'offline') setText(j, "Can't reach the server, still trying");
   if (Net.S && player(Net.S, Net.pid)) render();
 };
@@ -1303,13 +1374,15 @@ Net.onstatus = s => {
 const mine = () => { const S = Net.S, b = boardOf(S, Net.pid); return S.by === Net.pid ? null : b; };
 const nameOf = id => id === Net.pid ? 'you' : player(Net.S, id)?.name || 'someone';
 const act = m => Net.send(m);
+const say = t => { const p = el('p', {}, t), box = $('#live'); box.append(p); while (box.children.length > 3) box.firstChild.remove(); };
 
 function guess(l) {
   const S = Net.S, b = mine();
   if (mode !== 'in' || !S || S.phase !== 'play' || !b || b.d || b.g.includes(l) || waiting.has(l) || Net.now() < S.st) return;
   if (teamWait(S) > 0) { flash(`let someone else have a go first`); return; }
-  waiting.set(l, Date.now());
-  act({ t: 'g', n: S.n, l });
+  if (S.cfg.mode === 'team' && waiting.size) return;
+  waiting.set(l, Date.now());   // first, the host hears itself straight away
+  if (!act({ t: 'g', n: S.n, l })) waiting.delete(l);
   render();
 }
 const teamWait = S => S.cfg.mode === 'team' && S.last?.id === Net.pid && online(S).length > 1 ? TEAM_WAIT - (Net.now() - S.last.t) : 0;
@@ -1325,6 +1398,7 @@ Net.onchange = fx => {
   const S = Net.S;
   if (!player(S, Net.pid)) return;
   if (S.w) noteSeen(S.w);
+  if (fx.some(f => f.k === 'reveal')) say(`the word was ${S.w}`);
   for (const f of fx) {
     const mineToo = f.id === Net.pid, who = nameOf(f.id), team = S.cfg.mode === 'team';
     if (f.k === 'hit' || f.k === 'miss') {
@@ -1338,11 +1412,16 @@ Net.onchange = fx => {
       else flash(f.k === 'solved' ? `${who} got it` : `${who} is hanged`);
       if (mineToo && !team) bump(f.k);
     }
+    if ((f.k === 'hit' || f.k === 'miss') && (mineToo || team)) {
+      const n = LIVES - boardOf(S, f.id).x;
+      say(`${mineToo ? '' : who + ' tried '}${f.l}, ${f.k === 'hit' ? 'right' : `wrong, ${n} left`}`);
+    }
+    if (f.k === 'solved' || f.k === 'hanged') say(f.k === 'solved' ? `${team ? 'saved' : who + ' got it'}` : `${team ? 'hanged' : who + (mineToo ? ' are' : ' is') + ' hanged'}`);
     if (f.k === 'round') { waiting.clear(); flashEnd = 0; }
     if (f.k === 'say' && SAYS[f.i]) bubble(f.id, SAYS[f.i]);
     if (f.k === 'join' && !mineToo) { Sound.join(); flash(`${who} ${f.back ? 'came back' : 'is here'}`); }
     if (f.k === 'left') flash(`${who} left`);
-    if (f.k === 'timeup') Sound.hanged();
+    if (f.k === 'timeup') { Sound.hanged(); if (!team && S.b[Net.pid]?.d === 0) { const s = store.get('stats', {}); s.run = 0; store.set('stats', s); } }
     if (f.k === 'end') finale(S);
   }
   render();
@@ -1400,7 +1479,7 @@ function people(S) {
   for (const p of S.phase === 'end' && !team ? ranked : S.pl) {
     const b = team ? null : S.b[p.id], v = { id: p.id, name: p.name, col: p.col, off: !p.on };
     const stand = (up, face = up ? 'happy' : 'ok') => ({ stand: true, up, face });
-    if (S.phase === 'lobby') { v.pose = stand(p.rdy || p.id === S.host); v.sub = p.id === S.host ? 'host' : p.rdy ? 'ready' : 'not ready'; }
+    if (S.phase === 'lobby') { v.pose = stand(p.rdy || p.id === S.host); v.sub = p.id === S.host ? 'host' : p.rdy ? 'ready' : S.pl.length > 5 ? '' : 'not ready'; }
     else if (S.phase === 'end') {
       const place = ranked.filter(x => x.pts > p.pts).length, won = team ? S.saved > S.total / 2 : p.pts === best && best > 0;
       v.pose = stand(won, won ? 'happy' : place === ranked.length - 1 && ranked.length > 1 && !team ? 'worry' : 'ok');
@@ -1409,15 +1488,14 @@ function people(S) {
     } else if (S.phase === 'pick') { v.pose = stand(p.id === S.by); v.sub = p.id === S.by ? 'thinking' : String(p.pts); }
     else if (b) {
       const seen = p.id === Net.pid && S.phase === 'play' ? b.g + [...waiting.keys()].join('') : b.g;
-      v.pose = b.d === 1 ? stand(true) : { x: S.phase === 'reveal' && !b.d ? b.x : b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' };
+      v.pose = b.d === 1 ? stand(true) : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' };
       if (S.phase === 'play' && !b.d) v.pips = [letters(S.w).filter(l => seen.includes(l)).length, letterCount];
-      else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : 'nothing') : b.d === 1 ? 'got it' : 'hanged';
+      else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : 'nothing') : b.d === 1 ? 'got it' : 'dead';
     } else {
       const setter = p.id === S.by, saved = team && S.b['*']?.d === 1;
       v.pose = stand(saved || (setter && S.phase === 'play'), team && S.b['*']?.d === 2 ? 'worry' : saved || setter ? 'happy' : 'ok');
       v.sub = setter ? (S.phase === 'reveal' ? (S.setGot ? '+' + S.setGot : 'nothing') : 'picked it') : team ? `${p.hit} right` : '';
     }
-    if (p.id === Net.pid && S.pl.length > 1 && !v.pips) v.name = p.name;
     out.push(v);
   }
   if (team && S.b['*'] && S.phase !== 'end') {
@@ -1430,7 +1508,7 @@ function people(S) {
 
 function topStrip(S) {
   const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info');
-  setText(info, netState === 'moving' ? 'Host left, finding a new one' : playing ? `Word ${S.n} of ${S.total}` : '');
+  setText(info, netState === 'moving' ? 'Host left, finding a new one' : netState !== 'in' ? 'Getting you back in' : playing ? `Word ${S.n} of ${S.total}` : '');
   const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st;
   clock.hidden = !show;
   if (show) {
@@ -1541,12 +1619,11 @@ function playView(S) {
     for (const k of keys.querySelectorAll('.key')) {
       const l = k.dataset.key, used = g.includes(l), w = waiting.has(l);
       k.classList.toggle('yes', (used || w) && S.w.includes(l)); k.classList.toggle('no', (used || w) && !S.w.includes(l));
-      k.disabled = used || w || done || early;
+      k.setAttribute('aria-disabled', String(used || w || early));
+      k.setAttribute('aria-label', l + (used ? S.w.includes(l) ? ', right' : ', wrong' : ''));
     }
     keys.hidden = done; $('#says').hidden = !done;
     setText($('#say'), sayLine(S, b, setter, over));
-    const live = over ? `The word was ${S.w}` : '';
-    setText($('#live'), live);
   });
 }
 function sayLine(S, b, setter, over) {
@@ -1574,8 +1651,9 @@ function endView(S) {
     : top === 0 ? 'Nobody wins' : won.length > 1 ? `${list(won.map(p => p.name))} tied` : won[0].id === Net.pid ? 'You win' : `${won[0].name} wins`;
   const under = team ? (S.saved === S.total ? 'all of them, show offs' : S.saved ? 'the rest had families' : 'every single one. wow') : top === 0 ? 'genuinely impressive' : '';
   setSign('end' + line, () => [el('h2', {}, line), under && el('p', {}, under)]);
-  setPanel('end' + host + S.host, () => el('div', { class: 'mid' }, sayRow(), el('div', { class: 'go' }, host
-    ? [el('button', { class: 'btn', onclick: begin }, 'Rematch'), el('button', { class: 'link', onclick: () => act({ t: 'lobby' }) }, 'Change the settings')]
+  const lonely = S.cfg.mode === 'stump' && online(S).length < 2;
+  setPanel('end' + host + S.host + lonely, () => el('div', { class: 'mid' }, sayRow(), el('div', { class: 'go' }, host
+    ? [el('button', { class: 'btn', onclick: begin, disabled: lonely }, lonely ? 'Nobody left to stump' : 'Rematch'), el('button', { class: 'link', onclick: () => act({ t: 'lobby' }) }, 'Change the settings')]
     : el('p', { class: 'note' }, `${nameOf(S.host)} can start a rematch`))));
 }
 
@@ -1602,8 +1680,7 @@ function confetti() {
 }
 
 /* ---- go ---- */
-Net.pid = tab.get('pid') || Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.random() * 36 | 0]).join('');
-tab.set('pid', Net.pid);
+Net.pid = tab.get('pid') || newPid();
 paintMute();
 setInterval(() => {
   for (const [l, t] of waiting) if (Date.now() - t > 4000) waiting.delete(l);
