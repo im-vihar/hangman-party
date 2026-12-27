@@ -13,8 +13,10 @@ online hangman with your friends. make a room, send the link, try not to hang.
 - 380 words: animals, tech, food, aussie, hard. you find out what the weird ones mean after
 - host leaves? the next person takes over and the game keeps going
 - refresh or lose wifi and you're put back where you were
-- quick reactions, sounds, podium, stats (including the letter that keeps getting you)
-- works on phones, keyboard works too
+- chat, no filter because they're your friends
+- start menu works like neovim: j/k, enter, or just press the letter
+- sounds, podium, stats (including the letter that keeps getting you)
+- works on phones, or play with your keyboard, enter jumps to chat
 
 ## how it works
 
