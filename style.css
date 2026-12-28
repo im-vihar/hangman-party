@@ -257,6 +257,7 @@ body[data-look=end] .fig { max-height: 62%; margin-top: auto; }
 .tv .title { min-height: 44px; } #sign .goto { margin: 2px 0; }
 .tv #say { font-size: 24px; }
 .tv #info { font-size: 20px; }
+.side { text-align: center; } .word + .side { margin-top: 14px; }
 /* too many for one row */
 .many #beam, .many #post, .many #base, .many #wall::before { display: none; }
 .many #wall, body.many[data-look=lobby] #wall { height: clamp(230px, 40dvh, 520px); }

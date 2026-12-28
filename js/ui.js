@@ -719,7 +719,7 @@ function drawRoom(S) {
     for (const t of [1, 0]) {
       const from = out.findIndex(v => player(S, v.id)?.team === t), n = shown.filter(p => p.team === t).length;
       const at = n ? from + Math.ceil(n / 2) : t ? out.length : 0, b = S.b['*' + t], won = b.d === 1 || S.h.won === t;
-      out.splice(at, 0, { id: '*' + t, name: my == null ? SIDES[t] + ' guy' : my === t ? 'your guy' : 'their guy', col: 0, gap: !n && t === 1,
+      out.splice(at, 0, { id: '*' + t, name: shown.length > 4 ? 'guy' : my == null ? SIDES[t] + ' guy' : my === t ? 'your guy' : 'their guy', col: 0, gap: !n && t === 1,
         sub: won ? 'saved' : b.d === 2 ? 'dead' : S.phase === 'reveal' ? 'too slow' : many(LIVES - b.x, 'life').replace('lifes', 'lives'),
         pose: won ? { stand: true, up: true, face: 'happy' } : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' } });
     }
@@ -736,7 +736,7 @@ function drawRoom(S) {
 
 function topStrip(S) {
   const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info'), side = sideOf(S, Net.pid) || 0;
-  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : S.solo ? (S.solo.day ? 'word of the day' : soloBot(S) ? `you vs ${soloBot(S).name}` : 'playing alone') : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${S.boss ? 'boss' : `${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total - (hasBoss(S) ? 1 : 0)}`}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}${heist(S) ? `, ${onBoard() ? 'left' : 'you'} ${S.score[side]}, ${onBoard() ? 'right' : 'them'} ${S.score[1 - side]}` : ''}` : '');
+  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : S.solo ? (S.solo.day ? 'word of the day' : soloBot(S) ? `you vs ${soloBot(S).name}` : 'playing alone') : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${S.boss ? 'boss' : heist(S) && innerWidth < 480 ? '' : `${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total - (hasBoss(S) ? 1 : 0)}`}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}${heist(S) ? innerWidth < 480 ? `${S.score[side]} to ${S.score[1 - side]}` : `, ${onBoard() ? 'left' : 'you'} ${S.score[side]}, ${onBoard() ? 'right' : 'them'} ${S.score[1 - side]}` : ''}` : '');
   $('#boss').hidden = S.host !== Net.pid || !!S.solo;
   drawBoss(S);
   const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st && !S.solo;
@@ -893,12 +893,12 @@ function scores() {
 function playView(S) {
   const tv = onBoard(), setter = S.by === Net.pid && !tv, b0 = mine(), over = S.phase === 'reveal', done = over || setter || (!b0 && !tv) || !!b0?.d;
   const two = heist(S), my = sideOf(S, Net.pid), W = wordOf(S, Net.pid), makeWord = (w, t) => {
-    const segs = w.split(' '), long = Math.max(...segs.map(s => s.length)), big = tv ? 84 : long > 13 ? 44 : 56, split = S.boss && innerWidth < 640 ? Math.ceil(long / 2) : long;
+    const segs = w.split(' '), both = tv && two, long = both ? w.length + 1 : Math.max(...segs.map(s => s.length)), big = both ? 52 : tv ? 84 : long > 13 ? 44 : 56, split = S.boss && innerWidth < 640 ? Math.ceil(long / 2) : long;
     return el('div', { 'data-side': t, class: 'word' + (S.boss ? ' long' : ''), role: 'img', style: `--fs:min(${big}px, calc((100cqw - var(--pad) * 2 - 8px) / ${(split * 1.04).toFixed(2)}))` },
       segs.map(seg => el('div', {}, [...seg].map(ch => /[a-z]/.test(ch) ? el('span', { class: 'cell', 'data-l': ch }, el('b')) : el('span', { class: 'cell gap on' }, el('b', {}, ch))))));
   };
   setPanel('play' + S.n + (two ? S.h.w.join() : S.w) + tv, () => {
-    const word = tv && two ? S.h.w.map((w, t) => [el('p', { class: 'note', style: 'text-align:center' }, SIDES[t] + ' side'), makeWord(w, t)]).flat() : [makeWord(W)];
+    const word = tv && two ? S.h.w.map((w, t) => [el('p', { class: 'note side' }, SIDES[t] + ' side'), makeWord(w, t)]).flat() : [makeWord(W)];
     const keys = el('div', { class: 'keys' }, ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(r => el('div', {}, [...r].map(l =>
       el('button', { class: 'key', 'data-key': l, 'aria-label': l, onclick: () => guess(l) }, l)))));
     const top = S.boss && bossBar();

@@ -2,9 +2,7 @@
 
 <p align="center"><img src="assets/screenshot.png" alt="a round of hangman party with 3 people and chat open"></p>
 
-<p align="center">online hangman with your friends. make a room, send them the link and play.</p>
-
-no accounts and nothing to install. up to 8 people, and it works on phones.
+<p align="center">hangman with online multiplayer and fun custom gamemodes. fun for the groupchat and a classroom.</p>
 
 ## modes
 
@@ -17,7 +15,7 @@ no accounts and nothing to install. up to 8 people, and it works on phones.
 ## features
 
 - boss fight: turn it on and the game ends with one huge word. everyone guesses at once and every letter knocks some of its health off
-- word of the day: one word a day, same for everyone, you get one go at it
+- word of the day: one word a day, same for everyone
 - play alone with random words, or against a bot. no timer and no room needed
 - bots: easy, normal or hard. add them to a room or play one on your own. they only see what you see, so they have to work the word out too
 - room codes are 4 numbers. name your room, or make it public so it shows up on everyone's start screen
@@ -29,7 +27,7 @@ no accounts and nothing to install. up to 8 people, and it works on phones.
 - chat, and you can see when someone's typing. the host can turn it off, or turn on censor mode for bad words and names
 - the host can kick people, skip a word or make someone else host (click the crown)
 - if the host leaves the next person takes over. if you refresh you go back into the same game
-- start menu is copied from neovim, so j/k and the letter shortcuts work
+- start menu is inspired by neovim, so j/k and the letter shortcuts work
 
 ## run
 
@@ -41,8 +39,8 @@ then open localhost:8000. open it in two tabs to test multiplayer.
 
 ## how it works
 
-it's plain html, css and js, no backend. browsers connect to each other with [peerjs](https://peerjs.com). guesses go to the host, the host sends them to everyone in the same order and every browser runs the same rules on them. so everyone has a full copy of the game, that's how someone else can take over.
+plain html, css and js, no backend. peerjs connects browsers directly. guesses go to host, host sends them out in order, every browser runs same rules. everyone has full game state, so someone else can take over if host leaves.
 
-the word filter is from my 2048 duels and the word list is [better-profane-words](https://github.com/awdev1/better-profane-words) (GPL-3.0).
+the word filter is from my 2048 duels and the word list is [better-profane-words](https://github.com/awdev1/better-profane-words) ([GPL-3.0](js/profane-words.LICENSE)).
 
 made by [vihar modugula](https://vihar.cc)
