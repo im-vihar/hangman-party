@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>hangman party</title>
-<meta name="description" content="Online hangman with your friends. Make a room, send the link, try not to hang.">
+<meta name="description" content="online hangman with your friends">
 <meta name="theme-color" content="#141210">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,10 +33,11 @@ button:disabled { cursor: default; }
 .link { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 500; min-height: 44px; white-space: nowrap; }
 .link:hover { color: var(--mint); }
 .note { color: var(--dim); }
-.btn { background: var(--mint); color: var(--ink); font: 400 19px/1 var(--big); padding: 0 24px; height: 54px; border-radius: 6px; transition: transform .1s; white-space: nowrap; }
-.btn:hover:not(:disabled) { background: var(--cream); }
+.btn { position: relative; isolation: isolate; color: var(--ink); font: 400 19px/1 var(--big); padding: 0 24px; height: 54px; transition: transform .1s; white-space: nowrap; }
+.btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--mint); clip-path: polygon(.6% 5%, 38% 0, 99% 4%, 100% 93%, 64% 100%, 0 96%); }
+.btn:hover:not(:disabled)::before { background: var(--cream); }
 .btn:active:not(:disabled) { transform: scale(.96); }
-.btn:disabled { background: var(--line); color: var(--dim); }
+.btn:disabled { color: var(--dim); } .btn:disabled::before { background: var(--line); }
 .field { border-bottom: 5px solid var(--cream); height: 54px; font: 400 23px/1 var(--big); width: 100%; min-width: 0; caret-color: var(--mint); }
 .field::placeholder { color: #837c6f; opacity: 1; }
 .field:focus { outline: none; border-color: var(--mint); }
@@ -101,6 +102,10 @@ body[data-look=end] #wall { height: clamp(240px, 42dvh, 400px); }
 #beam, #post, #base { position: absolute; background: var(--mint); border-radius: var(--bar); transition: transform .5s cubic-bezier(.3, 0, .2, 1); }
 #beam { left: 4%; right: 2%; top: 0; height: var(--bar); transform-origin: left; z-index: 2; }
 #post { left: 4%; width: var(--bar); top: 0; bottom: calc(var(--tag) - var(--bar)); transform-origin: bottom; }
+#beam, #base { clip-path: polygon(0 18%, 22% 0, 47% 16%, 71% 4%, 100% 20%, 99.7% 84%, 78% 100%, 52% 82%, 24% 100%, .3% 86%); border-radius: 0; }
+#post { clip-path: polygon(12% 0, 100% 0, 84% 28%, 100% 55%, 88% 100%, 0 100%, 16% 62%, 0 30%); border-radius: 0; }
+#wall::before { content: ''; position: absolute; left: calc(4% + 3px); top: 68px; width: 92px; height: 8px; background: var(--mint); transform-origin: 0 50%; rotate: -46deg; clip-path: polygon(0 0, 50% 14%, 100% 0, 100% 86%, 45% 100%, 0 84%); transition: opacity .3s .2s; }
+body:not([data-look=game]) #wall::before { opacity: 0; transition-delay: 0s; }
 #base { left: 0; right: 0; height: var(--bar); bottom: calc(var(--tag) - var(--bar)); z-index: 2; }
 body:not([data-look=game]) #beam { transform: scaleX(0); }
 body:not([data-look=game]) #post { transform: scaleY(0); }
@@ -127,11 +132,8 @@ body[data-look=game] #slots { left: calc(4% + 24px); right: 2%; }
 dialog .boss .link { margin: 0; } .link[data-sure] { color: var(--coral); }
 dialog .row { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .slot .sub { font-size: 16px; line-height: 1.35; white-space: nowrap; }
-.slot .pips { display: flex; justify-content: center; gap: 2px; height: 5px; margin: 8px auto 0; max-width: 110px; }
-.pips i { flex: 1; max-width: 12px; border-radius: 3px; background: #4a453d; transition: background .2s; }
-.pips i.on { background: var(--c); }
 .slot .bubble {
-  position: absolute; left: 50%; bottom: calc(var(--tag) + var(--up, 0px) + 6px); z-index: 5; background: var(--c); color: var(--ink); max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  position: absolute; left: 50%; bottom: calc(var(--tag) + var(--up, 0px) + var(--head, 0px)); z-index: 5; background: var(--c); color: var(--ink); max-width: 220px; overflow: hidden; text-overflow: ellipsis;
   font: 400 16px/1.1 var(--big); padding: 8px 11px; white-space: nowrap; translate: -50%; animation: say 2.6s both;
 }
 @keyframes say { 0% { transform: translateY(14px) scale(.6); opacity: 0; } 10% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
@@ -190,14 +192,16 @@ body[data-look=end] .fig { max-height: 62%; margin-top: auto; }
 .keys { display: grid; gap: 7px; }
 .keys div { display: flex; gap: 7px; justify-content: center; }
 .key {
-  width: min(58px, calc((100cqw - var(--pad) * 2 - 71px) / 10)); height: 48px; border-radius: 6px; background: var(--cream); color: var(--ink);
-  font: 400 21px/1 var(--big); padding-bottom: 3px; position: relative; transition: transform .08s, background .15s, color .15s;
+  width: min(58px, calc((100cqw - var(--pad) * 2 - 71px) / 10)); height: 48px;
+  font: 400 27px/1 var(--big); padding-bottom: 3px; position: relative; transition: transform .08s, color .15s;
 }
-.key:hover:not([aria-disabled=true]) { background: #fff; }
-.key:active:not([aria-disabled=true]) { transform: scale(.9); }
-#panel .key.yes { background: var(--mint); }
-#panel .key.no { background: #262219; color: var(--dim); }
-.key.no::after { content: ''; position: absolute; left: 24%; right: 24%; top: 50%; height: 4px; border-radius: 2px; background: var(--coral); rotate: -38deg; }
+.key:hover:not([aria-disabled=true]) { color: var(--mint); }
+.key:active:not([aria-disabled=true]) { transform: scale(.85); }
+/* circled if it's in the word, crossed out if it's not, like on paper */
+#panel .key.yes { color: var(--mint); }
+#panel .key.no { color: #6f685c; }
+.key.yes::after { content: ''; position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -20px 0 0 -21px; border: 3px solid var(--mint); border-radius: 48% 52% 45% 55% / 55% 46% 54% 45%; rotate: -14deg; }
+.key.no::after { content: ''; position: absolute; left: 14%; right: 14%; top: 48%; height: 5px; background: var(--coral); rotate: -34deg; clip-path: polygon(0 30%, 40% 0, 100% 25%, 96% 80%, 55% 100%, 3% 75%); }
 .keys.shut .key:not(.yes):not(.no) { opacity: .45; }
 .says { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin-top: 8px; }
 .says .opt { color: var(--cream); font-size: 18px; }
@@ -207,6 +211,11 @@ body[data-look=end] .fig { max-height: 62%; margin-top: auto; }
 .mid { text-align: center; }
 .mid .go { justify-content: center; }
 
+/* pen lines, not ruler lines */
+.word .cell::after { border-radius: 0; clip-path: polygon(0 25%, 45% 0, 100% 20%, 97% 85%, 50% 100%, 2% 80%); }
+.word .cell:nth-child(3n+1)::after { rotate: -1.6deg; } .word .cell:nth-child(3n)::after { rotate: 1.4deg; }
+.opt::after { border-radius: 0; clip-path: polygon(0 40%, 35% 10%, 100% 0, 98% 60%, 60% 75%, 1% 100%); }
+
 /* chat */
 #chat { grid-area: 1 / 2 / 3 / 3; border-left: 2px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: #1e1b17; }
 #log { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 8px; display: flex; flex-direction: column; gap: 7px; overscroll-behavior: contain; }
@@ -214,11 +223,19 @@ body[data-look=end] .fig { max-height: 62%; margin-top: auto; }
 #log p { overflow-wrap: anywhere; line-height: 1.35; }
 #log b { font: 400 16px/1.2 var(--big); color: var(--c); margin-right: 7px; }
 #log .sys { color: var(--dim); }
+#typing { height: 34px; padding: 2px 20px 0; display: flex; align-items: center; gap: 9px; font: 400 16px/1.2 var(--big); white-space: nowrap; overflow: hidden; }
+#typing b { font-weight: 400; color: var(--c); overflow: hidden; text-overflow: ellipsis; }
+.dots { display: inline-flex; gap: 5px; align-items: center; height: 24px; padding: 0 10px; background: var(--c); flex: none; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); animation: hop 1.1s infinite; }
+.dots i:nth-child(2) { animation-delay: .14s; } .dots i:nth-child(3) { animation-delay: .28s; }
+@keyframes hop { 0%, 55%, 100% { transform: translateY(2px); } 25% { transform: translateY(-4px); } }
+.slot .over { position: absolute; left: 50%; bottom: calc(var(--tag) + var(--up, 0px) + var(--head, 0px)); translate: -50%; z-index: 5; }
+#typing:empty { display: none; }
 #chat form { padding: 8px 20px 20px; display: flex; }
-#chat .field { flex: 1; height: 50px; padding: 0 14px; font: 400 17px/1 Rubik, sans-serif; color: var(--ink); background: var(--cream); border: 0; border-radius: 6px 0 0 6px; caret-color: var(--ink); }
+#chat .field { flex: 1; height: 50px; padding: 0 14px; font: 400 17px/1 Rubik, sans-serif; color: var(--ink); background: var(--cream); border: 0; caret-color: var(--ink); }
 #chat .field::placeholder { color: #6b6458; }
 #chat .field:focus { background: #fff; box-shadow: inset 0 0 0 3px var(--mint); }
-#send { height: 50px; padding: 0 16px; font: 400 17px/1 var(--big); color: var(--ink); background: var(--mint); border-radius: 0 6px 6px 0; }
+#send { height: 50px; padding: 0 16px; font: 400 17px/1 var(--big); color: var(--ink); background: var(--mint); }
 #chatTop { display: flex; justify-content: space-between; align-items: center; min-height: 60px; padding: 0 20px; border-bottom: 2px solid var(--line); }
 #chatTop h2 { font-size: 24px; }
 #chatBack { display: none; }
@@ -254,8 +271,10 @@ dialog .link { margin-top: 14px; }
   body[data-look=lobby] #wall { height: 150px; }
   #sign:not(:empty) { padding: 0 0 8px; } #sign .btn { margin-top: 12px; }
   .slot .name { font-size: 14px; } .slot .sub { font-size: 14px; }
-  .key { width: calc((100cqw - 32px - 53px) / 10); font-size: 20px; border-radius: 5px; } .keys, .keys div { gap: 5px; }
+  .key { width: calc((100cqw - 32px - 53px) / 10); font-size: 24px; } .key.yes::after { width: 35px; height: 38px; margin: -18px 0 0 -17.5px; }
+  #wall::before { top: 40px; width: 50px; } .keys, .keys div { gap: 5px; }
   .crowd .slot .name { font-size: 13px; text-overflow: clip; } .crowd .slot .sub { font-size: 13px; overflow: hidden; }
+  .crowd .crown { width: 11px; height: 10px; margin-right: 2px; vertical-align: 0; }
   .crowd .slot.me { flex-grow: 1.5; }
   #chat .field { font-size: 16px; }
 }
@@ -271,8 +290,8 @@ dialog .link { margin-top: 14px; }
   <div id="clock" hidden></div>
   <button id="boss" aria-label="Host controls" title="Host controls" hidden></button>
   <button id="mute" class="link"></button>
-  <button id="talk" class="link">Chat</button>
-  <button id="out" class="link">Leave</button>
+  <button id="talk" class="link">chat</button>
+  <button id="out" class="link">leave</button>
 </header>
 <main id="room" hidden><div id="mid">
   <div id="sign"></div>
@@ -280,9 +299,10 @@ dialog .link { margin-top: 14px; }
   <div id="ground"><div id="panel"></div></div>
 </div></main>
 <aside id="chat" aria-label="Chat" hidden>
-  <div id="chatTop"><h2>Chat</h2><button id="chatBack" class="link">Back to the game</button></div>
+  <div id="chatTop"><h2>chat</h2><button id="chatBack" class="link">back to the game</button></div>
   <div id="log" role="log"></div>
-  <form id="chatForm"><input id="chatIn" class="field" maxlength="200" placeholder="say something" aria-label="Message" autocomplete="off" enterkeyhint="send"><button id="send">Send</button></form>
+  <div id="typing" aria-hidden="true"></div>
+  <form id="chatForm"><input id="chatIn" class="field" maxlength="200" placeholder="say something" aria-label="Message" autocomplete="off" enterkeyhint="send"><button id="send">send</button></form>
 </aside>
 <div id="live" class="sr" aria-live="polite"></div>
 <dialog id="box"></dialog>
@@ -290,233 +310,233 @@ dialog .link { margin-top: 14px; }
 <script>
 const PACKS = {
   animals: `quokka|always looks happy about it
-kangaroo|can't really walk backwards
+kangaroo|can't walk backwards very well
 koala|sleeps about 20 hours a day
 wombat|does cube-shaped poo
 platypus|a mammal that lays eggs anyway
 echidna|spiky, and also lays eggs
-cassowary|the bird you back away from slowly
-kookaburra|laughs before you've done anything
-magpie|remembers your face, swoops you anyway
-galah|pink, loud, never alone
+cassowary|giant bird, do not go near it
+kookaburra|the laughing bird
+magpie|swoops you in spring
+galah|the pink and grey one
 cockatoo|can live for more than 50 years
-lorikeet|colourful and screaming by 5am
-wallaby|kangaroo, but smaller
-bilby|the easter bunny's local replacement
+lorikeet|rainbow bird, so loud
+wallaby|like a small kangaroo
+bilby|we have easter ones instead of bunnies
 numbat|eats termites, thousands of them a day
-dingo|howls more than it barks
-possum|lives in your roof rent free
+dingo|wild dog
+possum|lives in your roof
 bandicoot|digs small holes all over the lawn
-tasmanian devil|smaller than you think, louder too
-goanna|big lizard that will climb a tree
-blue-tongue|lizard that pokes its tongue out at you
+tasmanian devil|smaller than you'd think, very loud
+goanna|big lizard
+blue-tongue|lizard with a blue tongue obviously
 thorny devil|drinks through its skin
-saltwater croc|the reason for the no swimming sign
-taipan|very venomous, luckily quite shy
-redback|check under the outdoor chair
-huntsman|on the wall, then suddenly not
-bluebottle|ruins the beach without a brain
-stingray|shuffle your feet and it leaves
-dugong|basically a cow that swims
+saltwater croc|don't swim up north
+taipan|super venomous snake
+redback|spider with a red stripe
+huntsman|the massive spider on your wall
+bluebottle|stings at the beach
+stingray|shuffle your feet so you don't step on one
+dugong|sea cow
 barramundi|usually starts male, often ends up female
-sugar glider|jumps off trees for a living
-flying fox|a bat, not a fox
-ibis|known professionally as the bin chicken
-pelican|its bill holds more than its stomach
+sugar glider|possum that can glide
+flying fox|actually a bat
+ibis|bin chicken
+pelican|the bird with the huge beak
 black swan|europeans didn't believe in them
 fairy penguin|about 30 centimetres tall
-wobbegong|a shark pretending to be carpet
+wobbegong|carpet shark
 dolphin|sleeps with half its brain
-octopus|three hearts, no bones
+octopus|has three hearts
 seahorse|the dad has the babies
-jellyfish|older than dinosaurs, still no brain
+jellyfish|has no brain
 blue whale|heart weighs more than most people
 orca|technically a dolphin
-narwhal|the horn is a tooth
+narwhal|the horn is actually a tooth
 walrus|uses its tusks to climb onto ice
 sea otter|keeps a favourite rock
-penguin|has knees, they're just hidden
-elephant|can't jump, doesn't seem bothered
+penguin|they do have knees
+elephant|can't jump
 giraffe|same number of neck bones as you
 hippopotamus|kills more people than lions do
 rhinoceros|horn is the same stuff as fingernails
-cheetah|fast, but only for a bit
+cheetah|fastest land animal
 leopard|drags its lunch up a tree
 tiger|the skin is striped too
-gorilla|mostly eats plants, still not worth fighting
+gorilla|mostly eats plants
 chimpanzee|uses sticks to fish for termites
 orangutan|builds a new bed most nights
-sloth|comes down about once a week
-armadillo|wears its own armour
+sloth|only climbs down about once a week
+armadillo|has armour
 anteater|has no teeth at all
-porcupine|cannot actually shoot its quills
-hedgehog|rolls up when things get awkward
-raccoon|washes food, steals it first
-squirrel|forgets where it buried things
+porcupine|can't actually shoot its spikes
+hedgehog|rolls into a ball
+raccoon|always in someone's bin
+squirrel|forgets where it buried its nuts
 beaver|teeth are orange because of iron
-moose|bigger than the car, usually
+moose|way bigger than you think
 polar bear|black skin under all that fur
 giant panda|eats bamboo for half the day
 camel|the hump is fat, not water
-llama|spits when annoyed
-alpaca|a llama with better hair
+llama|spits at you
+alpaca|the fluffier llama
 goat|has rectangular pupils
-donkey|not stubborn, just cautious
-hamster|stores snacks in its cheeks
+donkey|smaller than a horse, bigger ears
+hamster|stuffs food in its cheeks
 chameleon|changes colour mostly because of mood
 axolotl|can regrow a whole leg
-tortoise|outlives nearly everyone it meets
+tortoise|can live over 100 years
 flamingo|pink because of what it eats
 peacock|only the boys get the tail
-woodpecker|headbutts trees without getting a headache`,
-  tech: `keyboard|probably has crumbs in it
-firewall|blocks bad traffic and sometimes your game
-screenshot|better than taking a photo of the screen
-open source|free to read, few people do
-password|please not your dog's name
-wifi router|turning it off and on usually works
+woodpecker|hits its head on trees all day`,
+  tech: `keyboard|probably what you're using right now
+firewall|the thing that blocks games at school
+screenshot|print screen
+open source|anyone can read the code
+password|don't use password123
+wifi router|turn it off and on again
 bluetooth|named after a viking king
-browser|has 40 tabs open right now
-javascript|not related to java
-algorithm|steps to follow, now blamed for everything
-bandwidth|gone once someone starts streaming
-motherboard|everything else plugs into it
-graphics card|costs more than the rest of it
-processor|does the maths, gets hot about it
-hard drive|full of stuff you forgot about
-usb cable|goes in on the third try
-charger|gone if you leave it unattended
-microphone|you were on mute
-webcam|some people put tape over it
-touchscreen|useless with wet fingers
-laptop|too hot to put on your lap
-smartphone|sometimes even makes calls
-printer|works until you need it
-monitor|people buy one, then want two
-pixel|tiny dot, there are millions
+browser|you're in one
+javascript|nothing to do with java
+algorithm|steps to solve something
+bandwidth|how much internet you get
+motherboard|everything plugs into it
+graphics card|the expensive bit
+processor|the cpu
+hard drive|where your files are
+usb cable|never goes in first try
+charger|someone always takes yours
+microphone|you're on mute
+webcam|some people put tape on it
+touchscreen|doesn't work with wet hands
+laptop|computer that folds
+smartphone|you might be on one
+printer|never works
+monitor|the screen
+pixel|one tiny dot on the screen
 emoji|the word comes from japanese
-hashtag|used to just be the hash key
-notification|usually not important
-clipboard|only remembers the last thing, usually
-backspace|the most honest key
-caps lock|turned on by accident every time
-space bar|the biggest key for the emptiest character
-shortcut|control z has saved us all
-download|stuck at 99 per cent
-software update|picks the worst possible time
-dark mode|easier on the eyes at 2am
+hashtag|this thing #
+notification|ping
+clipboard|where copied stuff goes
+backspace|deletes stuff
+caps lock|WHY AM I YELLING
+space bar|the biggest key
+shortcut|like ctrl z
+download|stuck at 99%
+software update|always at the worst time
+dark mode|this website basically
 incognito|your school can still see it
-search engine|where homework begins and sometimes ends
-spam filter|also eats the one email you needed
-phishing|the prince does not have your money
-malware|came with the free download
-antivirus|mostly pop-ups about itself
-encryption|scrambles it so nosy people can't read it
-two-factor|the code is on your other device
-database|a spreadsheet that takes itself seriously
-spreadsheet|half the world secretly runs on it
-source code|mostly brackets
-debugging|finding out it was your fault
-compiler|complains about a missing semicolon
-infinite loop|see infinite loop
-variable|named x because nobody could be bothered
-boolean|true or false, no maybe
-binary|only needs two digits
+search engine|google is one
+spam filter|where the email you needed went
+phishing|fake emails trying to get your password
+malware|don't download random stuff
+antivirus|mostly just pop-ups
+encryption|scrambles stuff so other people can't read it
+two-factor|the code they text you
+database|where websites keep their data
+spreadsheet|excel or google sheets
+source code|what programs are made of
+debugging|fixing what you broke
+compiler|turns code into a program
+infinite loop|a loop that never stops
+variable|x usually
+boolean|true or false
+binary|just 1s and 0s
 terminal|makes you look like a hacker
-github|where unfinished projects live
+github|where the code for this lives
 localhost|works on my machine
-server|someone else's computer, always on
-cloud storage|not in a cloud
-satellite|falling around the earth and missing
-drone|legal until you fly near an airport
-robot vacuum|defeated by one sock
-chatbot|very confident, not always right
-video game|just one more round
-frame rate|blamed for every loss
-respawn|try again, same mistake
-speedrun|finishing fast after a thousand slow attempts
-easter egg|hidden on purpose by a bored developer
+server|someone else's computer
+cloud storage|also someone else's computer
+satellite|goes around the earth
+drone|flying camera
+robot vacuum|gets stuck on socks
+chatbot|makes stuff up sometimes
+video game|one more round
+frame rate|fps
+respawn|coming back after you die
+speedrun|finishing a game as fast as you can
+easter egg|a secret hidden in a game
 qr code|invented to track car parts
-autocorrect|changes the one word you got right
-buffering|the little circle of waiting`,
-  food: `lamington|sponge that ends up all over your shirt
-dumpling|you will not stop at six
-pavlova|new zealand also claims it
-meat pie|the middle is always too hot
-sausage roll|half of it is flakes on you
-fairy bread|bread, butter and sprinkles, still works
-anzac biscuit|no egg, so it lasted for months
-vegemite|people overseas use far too much
-tim tam|the packet says it serves several
-hot chips|the seagulls already know
-potato cake|or scallop, depending on your state
-chiko roll|invented to be eaten at the footy
+autocorrect|ducking hell
+buffering|the spinny circle`,
+  food: `lamington|sponge cake with chocolate and coconut
+dumpling|can't eat just one
+pavlova|new zealand says it's theirs
+meat pie|the inside is lava
+sausage roll|flakes everywhere
+fairy bread|bread, butter, sprinkles
+anzac biscuit|oats and golden syrup
+vegemite|don't put too much on
+tim tam|you can use it as a straw
+hot chips|watch out for seagulls
+potato cake|or potato scallop, depends on your state
+chiko roll|deep fried thing you get at the servo
 dim sim|not the same as dim sum
-fish and chips|better out of the paper
-hamburger|contains no ham
-pizza|round food, square box
-spaghetti|breaking it in half upsets italians
-lasagne|better the next day
-gnocchi|usually potato pretending to be pasta
-garlic bread|gone before the main arrives
-pancake|the first one is always bad
-waffle|a pancake with storage
-doughnut|the hole is sold separately
-crumpet|the holes are for the butter
-pikelet|a pancake that didn't commit
+fish and chips|friday night dinner
+hamburger|there's no ham in it
+pizza|pineapple is allowed
+spaghetti|don't snap it in half
+lasagne|garfield's favourite
+gnocchi|little potato pasta things
+garlic bread|the best part of dinner
+pancake|the first one always comes out bad
+waffle|pancake with squares
+doughnut|the one with a hole
+crumpet|also has holes, for the butter
+pikelet|small pancake
 scone|nobody agrees how to say it
-muffin|cake you're allowed at breakfast
-cheesecake|arguably a tart
-brownie|the corner piece starts arguments
-ice cream|gives you a headache if you rush
-custard|a sauce until it gets cold
-jelly|made from boiled animal bits
-marshmallow|on fire within seconds
-popcorn|costs more than the movie
-chocolate|toxic to dogs, great for you
-honey|basically never goes off
+muffin|basically a cupcake
+cheesecake|more of a pie really
+brownie|corner pieces are the best
+ice cream|brain freeze
+custard|yellow stuff you put on pudding
+jelly|wobbly
+marshmallow|goes on a stick over the fire
+popcorn|costs way too much at the movies
+chocolate|don't give it to your dog
+honey|never really goes off
 peanut butter|sticks to the roof of your mouth
 sandwich|named after an earl
-baguette|doesn't fit in the shopping bag
-sourdough|has a starter that needs feeding
-avocado|ripe for about eleven minutes
-mango|eat it over the sink
-pineapple|on pizza, blame a canadian
-watermelon|about 92 per cent water
-banana|botanically a berry
-strawberry|botanically not a berry at all
-blueberry|more purple than blue inside
-passionfruit|best when it looks wrinkly and old
+baguette|long french bread
+sourdough|everyone made this in 2020
+avocado|goes off so fast
+mango|very messy to eat
+pineapple|goes on pizza
+watermelon|about 92% water
+banana|technically a berry
+strawberry|technically not a berry
+blueberry|more purple on the inside
+passionfruit|better when it's wrinkly
 kiwifruit|came from china, not new zealand
-macadamia|native to australia, not hawaii
-broccoli|a flower you eat too early
-cauliflower|gets turned into fake rice now
-zucchini|a fruit, technically
-pumpkin|soup from april to august
+macadamia|nut from australia
+broccoli|looks like a tiny tree
+cauliflower|white broccoli
+zucchini|technically a fruit
+pumpkin|soup or halloween
 sweet potato|not actually a potato
 mushroom|closer to an animal than a plant
-cucumber|mostly water with a skin
-beetroot|stains everything, belongs on a burger
-onion|makes you cry on purpose
+cucumber|mostly water
+beetroot|turns everything purple
+onion|makes you cry
 sushi|the word is about the rice
-ramen|instant ones carry most students
-spring roll|always hotter than it looks
+ramen|2 minute noodles but good
+spring roll|always too hot inside
 butter chicken|invented to use up leftovers
-naan|saying naan bread is saying bread twice
+naan|naan means bread, so naan bread is bread bread
 burrito|means little donkey in spanish
 nachos|named after a guy called ignacio
 guacamole|costs extra
-halloumi|the cheese that squeaks
-omelette|scrambled eggs that went to plan
-porridge|oats that gave up`,
+halloumi|squeaky cheese
+omelette|folded eggs
+porridge|hot oats`,
   aussie: `arvo|short for afternoon
 servo|petrol station
-fair dinkum|genuine, or really true
-no worries|it's fine, or you're welcome
+fair dinkum|legit
+no worries|it's all good
 hard yakka|hard work
 snag|a sausage
 thongs|rubber shoes you wear to the beach
-barbie|barbecue, not the doll
+barbie|a bbq
 brekkie|short for breakfast
 bikkie|a biscuit
 sanga|a sandwich
@@ -536,32 +556,32 @@ budgie smugglers|very small men's swimmers
 boardies|board shorts
 ugg boots|sheepskin boots for around the house
 trakkie dacks|tracksuit pants
-g'day|hello, short for good day
+g'day|hello
 good on ya|well done
 she'll be right|it will probably work out
-too easy|sure, that's no problem
-yeah nah|a polite no
+too easy|yep no problem
+yeah nah|no
 reckon|to think or have an opinion
-heaps|a lot
+heaps|lots
 ripper|really good
 you beauty|that's great news
 crikey|expression of surprise
 stoked|very happy about something
 chuffed|pleased, usually with yourself
-daggy|uncool, but in a harmless way
-dodgy|unreliable or suspicious
+daggy|uncool but in a nice way
+dodgy|a bit suss
 crook|sick, or not working properly
-cactus|broken and not coming back
+cactus|broken
 knackered|completely worn out
 flat out|extremely busy
 smoko|a short break from work
-chuck a sickie|take a sick day while feeling fine
+chuck a sickie|taking a sick day when you're not sick
 chuck a u-ey|do a u-turn
 chuck a wobbly|have a tantrum
 spit the dummy|get angry and give up
 have a go|give it a try
 fair go|a reasonable chance for everyone
-mate|friend, or someone you're about to argue with
+mate|friend
 cobber|friend, but an old word for it
 bloke|a man
 ankle biter|a small child
@@ -569,7 +589,7 @@ larrikin|cheeky person who means no harm
 battler|someone who keeps going through hard times
 stickybeak|nosy person, or a quick look
 dobber|someone who tells on you
-bludger|someone who avoids work
+bludger|someone lazy
 outback|the remote inland part of australia
 woop woop|somewhere very far from anything
 back of bourke|very remote, past a real town
@@ -595,7 +615,7 @@ sphinx|lion body, human head
 fjord|narrow sea inlet between steep cliffs
 pyjamas|clothes for sleeping in
 zephyr|a gentle breeze
-awkward|clumsy or embarrassing
+awkward|this silence
 lynx|wild cat with tufted ears
 onyx|a banded stone, often black
 crypt|underground room beneath a church
@@ -612,14 +632,14 @@ quartz|very common hard crystal
 quiz|a short test
 quay|where boats load and unload
 queue|a line of people waiting
-quirky|a bit odd, in a good way
+quirky|a bit weird, in a good way
 quixotic|idealistic and not very practical
 fizz|bubbles in a drink
 fuzzy|blurry, or covered in short fluff
 buzz|the sound a bee makes
 jinx|something that brings bad luck
 jukebox|machine that plays songs for coins
-jigsaw|picture puzzle, or a type of saw
+jigsaw|puzzle
 kayak|small narrow boat with a paddle
 kiosk|small stand that sells things
 klutz|a clumsy person
@@ -627,7 +647,7 @@ knack|a natural skill for something
 knapsack|a bag carried on your back
 knuckle|a finger joint
 gnarly|twisted and knobbly
-gnome|small bearded statue in the garden
+gnome|little guy in the garden
 gnaw|to keep chewing on something
 wrought|shaped or made with skill
 wreath|a ring of leaves or flowers
@@ -653,7 +673,7 @@ hyphen|the short line joining two words
 larynx|where your voice comes from
 mnemonic|a trick for remembering something
 mystify|to completely confuse someone
-phlegm|thick mucus when you have a cold
+phlegm|gross stuff when you have a cold
 phoenix|bird that is reborn from ashes
 pneumonia|a serious lung infection
 psalm|a sacred song from the bible
@@ -664,7 +684,7 @@ twelfth|number twelve in order
 abyss|a hole with no visible bottom
 azure|bright blue, like a clear sky
 bayou|swampy slow river in southern america
-cobweb|an old dusty spider web
+cobweb|old spider web
 espionage|spying, usually for a government
 flummox|to confuse someone completely
 frazzled|worn out and stressed
@@ -886,6 +906,9 @@ function apply(S, e, id, nick, time) {
       if (!isHost) break;
       if (S.phase === 'play') finish(S, time, fx);
       else if (S.phase === 'pick' || S.phase === 'reveal') S.dl = time;
+      break;
+    case 'typing':   // only for show, nothing to remember
+      if (me) fx.push({ k: 'typing', id, on: !!e.on });
       break;
     case 'chat': {
       const x = cleanText(e.x, 200);
@@ -1198,13 +1221,13 @@ function noteSeen(w) {
 const $ = s => document.querySelector(s);
 const COL = ['#f2ead9', '#ffd447', '#ff9ec4', '#ff7a59', '#8ec5ff', '#c9a8ff', '#e0a96d', '#b6f05c'];
 const COL_NAME = ['cream', 'yellow', 'pink', 'coral', 'blue', 'lilac', 'tan', 'lime'];
-const SAYS = ['nice', 'how', 'lol', 'unlucky', 'hurry up', 'robbed'];
+const SAYS = ['gg', 'lol', 'bruh', 'how', 'hurry up', 'ez'];
 const MODE_TEXT = {
-  race: ['Race', 'Same word for everyone. First to get it takes the round.'],
-  team: ['Together', 'One word, six lives, all of you. No guessing twice in a row.'],
-  stump: ['Stump them', 'Take turns picking a word. Points for wrong guesses, but nothing if nobody gets it.']
+  race: ['race', 'first one to get the word wins the round'],
+  team: ['together', "you all share 6 lives. can't guess twice in a row"],
+  stump: ['stump them', 'take turns picking the word, you get points when they guess wrong']
 };
-const PACK_TEXT = { mix: 'a bit of everything', animals: 'animals', tech: 'tech', food: 'food', aussie: 'aussie', hard: 'hard' };
+const PACK_TEXT = { mix: 'everything', animals: 'animals', tech: 'tech', food: 'food', aussie: 'aussie', hard: 'hard' };
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('hm-' + k)) ?? d; } catch { return d; } },
@@ -1254,7 +1277,7 @@ const Sound = {
   join() { this.note(440, 0, .1); this.note(660, .08, .12); },
   win() { [523, 523, 659, 784, 659, 1047].forEach((f, i) => this.note(f, i * .12, .26)); }
 };
-const paintMute = () => setText($('#mute'), Sound.on ? 'Sound on' : 'Sound off');
+const paintMute = () => setText($('#mute'), Sound.on ? 'sound on' : 'sound off');
 $('#mute').onclick = () => { Sound.on = !Sound.on; store.set('sound', Sound.on); paintMute(); Sound.wake(); if (Sound.on) Sound.hit(); };
 for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, () => Sound.wake(), { passive: true });
 
@@ -1267,12 +1290,12 @@ function figure() {
   s.setAttribute('aria-hidden', 'true');
   s.setAttribute('class', 'fig');
   s.innerHTML = `<path class="ln rope" d="M50-900V56"/><g class="body">
-    <g class="arm armL"><path class="ln part" pathLength="1" d="M50 106 28 130"/></g>
-    <g class="arm armR"><path class="ln part" pathLength="1" d="M50 106 72 130"/></g>
-    <path class="ln part" pathLength="1" d="M50 96V146"/>
-    <path class="ln part" pathLength="1" d="M50 146 32 177"/>
-    <path class="ln part" pathLength="1" d="M50 146 68 177"/>
-    <circle class="ln part" pathLength="1" cx="50" cy="76" r="20" transform="rotate(-90 50 76)"/>
+    <g class="arm armL"><path class="ln part" pathLength="1" d="M50 106Q36 115 28 131"/></g>
+    <g class="arm armR"><path class="ln part" pathLength="1" d="M50 105Q62 118 73 128"/></g>
+    <path class="ln part" pathLength="1" d="M50 96Q52.5 121 49 146"/>
+    <path class="ln part" pathLength="1" d="M49 146Q43 163 31 177"/>
+    <path class="ln part" pathLength="1" d="M49 146Q55 164 69 176"/>
+    <path class="ln part" pathLength="1" d="M52 56C64 56 71 65 70 77 69 89 60 97 49 96 37 95 29 86 30 75 31 63 41 55 55 58"/>
     <g class="face f-ok"><circle class="eye" cx="43" cy="74" r="2.8"/><circle class="eye" cx="57" cy="74" r="2.8"/></g>
     <g class="face f-happy"><circle class="eye" cx="43" cy="72" r="2.8"/><circle class="eye" cx="57" cy="72" r="2.8"/><path class="thin" d="M42 80q8 9 16 0"/></g>
     <g class="face f-worry"><circle class="eye" cx="43" cy="72" r="2.8"/><circle class="eye" cx="57" cy="72" r="2.8"/><path class="thin" d="M44 85q6-6 12 0"/></g>
@@ -1295,7 +1318,7 @@ function crownIcon(label) {
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('viewBox', '0 0 20 17'); s.setAttribute('class', 'crown');
   label ? (s.setAttribute('role', 'img'), s.setAttribute('aria-label', label)) : s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<path d="M2 4.5 6.3 8 10 2l3.7 6L18 4.5 16.4 15H3.6Z"/>';
+  s.innerHTML = '<path d="M2 5.5 6 8.5 9.5 2l4 6L18 4 16.6 15 4 14.2Z"/>';
   return s;
 }
 const slots = new Map();
@@ -1308,7 +1331,7 @@ function slotFor(id) {
   }
   return s;
 }
-/* people = [{id, name, col, off, pose, sub, pips, step}] in the order they stand */
+/* people = [{id, name, col, off, pose, sub, step}] in the order they stand */
 function drawPeople(people) {
   const ids = people.map(p => p.id);
   for (const [id, s] of slots) if (!ids.includes(id)) { s.el.remove(); slots.delete(id); }
@@ -1323,12 +1346,7 @@ function drawPeople(people) {
     setText(s.label, p.name);
     const crown = s.name.querySelector('svg');
     if (p.host && !crown) s.name.prepend(crownIcon('host')); else if (!p.host && crown) crown.remove();
-    if (p.pips) {
-      if (s.sub.className !== 'pips' || s.sub.children.length !== p.pips[1]) {
-        s.sub.className = 'pips'; s.sub.replaceChildren(...Array.from({ length: p.pips[1] }, () => el('i')));
-      }
-      [...s.sub.children].forEach((c, k) => c.classList.toggle('on', k < p.pips[0]));
-    } else { if (s.sub.className !== 'sub') s.sub.className = 'sub'; setText(s.sub, p.sub || ''); }
+    setText(s.sub, p.sub || '');
     pose(s.fig, p.pose);
   });
   box.classList.toggle('crowd', people.length > 5);
@@ -1337,12 +1355,18 @@ function drawPeople(people) {
     if (Math.abs(d) > 2 && s.el.animate) s.el.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.3,1.2,.5,1)' });
   }
 }
+/* how high their head is, so bubbles sit on top of it */
+function headUp(s) {
+  const w = s.fig.clientWidth, h = s.fig.clientHeight, big = Math.min(w / 100, h / 200);
+  s.el.style.setProperty('--head', Math.max(0, Math.min((s.fig.classList.contains('stand') ? 130 : 149) * big + 4, h - 34)) + 'px');
+}
 function bubble(id, text) {
   const s = slots.get(id);
   if (!s) return;
   s.el.querySelector('.bubble')?.remove();
   const b = el('div', { class: 'bubble' }, text);
   b.onanimationend = () => b.remove();
+  headUp(s);
   s.el.append(b);
   // don't hang off the edge
   const w = $('#wall').getBoundingClientRect(), mid = s.el.getBoundingClientRect(), half = b.offsetWidth / 2, x = mid.left + mid.width / 2;
@@ -1377,12 +1401,17 @@ function setSign(key, make) {
 
 /* ---- front page ---- */
 const me = { name: store.get('name', ''), col: store.get('col', Math.floor(Math.random() * COLS)) };
-const codeIn = t => (t.split('#').pop().toLowerCase().trim().replace(/\s+/g, '-').match(/^[a-z]{3,12}-?\d{2,4}$/) || [''])[0].replace(/^([a-z]+)(\d)/, '$1-$2');
+const codeIn = t => (t.split('#').pop().toLowerCase().trim().match(/^[a-z]{5,8}$/) || [''])[0];
 let invited = codeIn(location.hash), status = '';
 
+/* room codes are one made up word, so you can just yell it across the room */
+const BITS = ['b d f g h j k l m n p r s t v w y z bl fl gl gr pl sn sp tw', 'a e i o u',
+  'mb nk zz bb pp ff nd dl mp ng nt sk rk st bl rb lf zl nj ddl mm', 'o a y er et it us ax ob ot um ix'].map(s => s.split(' '));
+const RUDE = /nig|fag|cun|kun|cum|tit|pis|dik|dyk|rap|pak|sex|slu|puss|wank|coon|spi|jiz|bast|pen|kik|gim|homo|fuk|shi/;
 function newCode() {
-  const names = PACKS.animals.split('\n').map(l => l.split('|')[0]).filter(w => /^[a-z]{4,9}$/.test(w));
-  return names[Math.floor(Math.random() * names.length)] + '-' + (100 + Math.floor(Math.random() * 900));
+  let c;
+  do c = BITS.map(b => b[Math.floor(Math.random() * b.length)]).join(''); while (RUDE.test(c));
+  return c;
 }
 
 const menu = $('#menu');
@@ -1413,10 +1442,10 @@ function showMenu() {
     const h = el('h1', { 'aria-label': 'hangman party' }, el('span', { 'aria-hidden': 'true' }, [...'hangman party'].map(c => c === 'a' ? el('i', {}, el('b', {}, 'a')) : c)));
     setTimeout(() => h.classList.add('done'), 850);
     const items = [
-      ['Make a room', 'm', () => showWho()],
-      ['Join a room', 'r', () => showCode()],
-      ['My stats', 's', showStats],
-      [Sound.on ? 'Sound on' : 'Sound off', 'o', b => { $('#mute').click(); b.firstChild.textContent = Sound.on ? 'Sound on' : 'Sound off'; }]
+      ['make a room', 'm', () => showWho()],
+      ['join a room', 'r', () => showCode()],
+      ['stats', 's', showStats],
+      [Sound.on ? 'sound on' : 'sound off', 'o', b => { $('#mute').click(); b.firstChild.textContent = Sound.on ? 'sound on' : 'sound off'; }]
     ];
     const box = el('div', { class: 'list' });
     items.forEach(([t, k, go], i) => box.append(el('button', { 'data-key': k, onmouseenter: () => pick(i), onfocus: () => pick(i), onclick(e) { go(e.currentTarget); } }, t, el('span', { 'aria-hidden': 'true' }, k))));
@@ -1428,7 +1457,7 @@ function showMenu() {
     box.pick = pick;
     pick(at);
     const dead = store.get('stats', {}).hanged || 0, words = Object.values(PACKS).join('\n').split('\n').length;
-    const foot = el('p', { class: 'foot note', role: 'status' }, status || `${words} words loaded. ${dead ? `you've been hanged ${dead === 1 ? 'once' : dead + ' times'}` : 'nobody hanged yet'}`);
+    const foot = el('p', { class: 'foot note', role: 'status' }, status || dead ? `made by vihar. you've died ${dead === 1 ? 'once' : dead + ' times'}` : `made by vihar, ${words} words so far`);
     status = '';
     return [mark(), h, box, foot];
   });
@@ -1452,14 +1481,14 @@ const wiggle = n => { n.focus(); n.animate([{ translate: '0' }, { translate: '-8
 
 function showCode() {
   show('code', () => {
-    const code = el('input', { class: 'field', placeholder: 'wombat-317', 'aria-label': 'Room code', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'data-focus': true });
-    const note = el('p', { class: 'note', role: 'status' }, 'or just open the link they sent you');
-    return [el('h2', {}, "What's the code?"), el('form', { class: 'who', onsubmit(e) {
+    const code = el('input', { class: 'field', placeholder: 'wombo', 'aria-label': 'Room code', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'data-focus': true });
+    const note = el('p', { class: 'note', role: 'status' }, 'or just open the link they sent');
+    return [el('h2', {}, "what's the code?"), el('form', { class: 'who', onsubmit(e) {
       e.preventDefault();
       const c = codeIn(code.value);
-      if (!c) { setText(note, "that's not one, they look like wombat-317"); return wiggle(code); }
+      if (!c) { setText(note, "that's not a code, it's one word like wombo"); return wiggle(code); }
       invited = c; showWho();
-    } }, code, note, el('button', { class: 'btn' }, 'Next'), el('button', { class: 'link', type: 'button', onclick: back }, 'Back'))];
+    } }, code, note, el('button', { class: 'btn' }, 'next'), el('button', { class: 'link', type: 'button', onclick: back }, 'back'))];
   });
 }
 function showWho() {
@@ -1474,11 +1503,11 @@ function showWho() {
       onclick() { me.col = i; store.set('col', i); [...heads.children].forEach((b, k) => b.setAttribute('aria-checked', String(k === i))); draw(); }
     })));
     draw();
-    return [el('h2', {}, invited ? 'Joining ' + invited : 'Who are you?'), el('form', { class: 'who', onsubmit(e) {
+    return [el('h2', {}, invited ? 'joining ' + invited : 'who are you?'), el('form', { class: 'who', onsubmit(e) {
       e.preventDefault();
       if (!me.name) return wiggle(name);
       enter(invited || newCode(), !invited);
-    } }, stand, name, heads, el('button', { class: 'btn' }, invited ? 'Join' : 'Make the room'), el('button', { class: 'link', type: 'button', onclick: back }, 'Back'))];
+    } }, stand, name, heads, el('button', { class: 'btn' }, invited ? 'join' : 'make the room'), el('button', { class: 'link', type: 'button', onclick: back }, 'back'))];
   });
 }
 
@@ -1489,15 +1518,15 @@ function newPid() {
 }
 
 /* ---- in and out of rooms ---- */
-let waiting = new Map(), mode = 'out', shown = null, ended = '';
+let waiting = new Map(), mode = 'out';
 function enter(code, fresh, saved) {
-  if (typeof Peer === 'undefined') { status = "couldn't load the multiplayer bit, check your internet and refresh"; invited = ''; return showMenu(); }
-  mode = 'in'; invited = code; shown = null; readTo = 0;
+  if (typeof Peer === 'undefined') { status = "couldn't load peerjs, check your wifi and refresh"; invited = ''; return showMenu(); }
+  mode = 'in'; invited = code; readTo = 0;
   Net.name = me.name; Net.col = me.col;
   tab.set('room', code);
   history.replaceState(null, '', '#' + code);
-  show('joining', () => [mark(), el('p', { class: 'big', style: 'font-size:24px;margin-top:26px', id: 'joining', role: 'status' }, fresh ? 'Building the gallows' : 'Finding your friends'),
-    el('button', { class: 'link', style: 'margin-top:14px', onclick: () => leave() }, 'Never mind')]);
+  show('joining', () => [mark(), el('p', { class: 'big', style: 'font-size:24px;margin-top:26px', id: 'joining', role: 'status' }, fresh ? 'making the room...' : 'joining...'),
+    el('button', { class: 'link', style: 'margin-top:14px', onclick: () => leave() }, 'cancel')]);
   Net.open(code, fresh, saved);
 }
 /* swap the start screen for the room */
@@ -1512,7 +1541,7 @@ function openRoom() {
 function leave(why = '') {
   Net.close();
   $('#box').close();
-  mode = 'out'; invited = ''; status = why; waiting.clear();
+  mode = 'out'; invited = ''; status = why; waiting.clear(); typers.clear(); typed = 0; chatIn.value = ''; drawTyping();
   tab.set('room', null); tab.set('game', null);
   history.replaceState(null, '', location.pathname);
   panelKey = signKey = ''; panel.replaceChildren(); sign.replaceChildren(); $('#log').replaceChildren(); $('#chat').classList.remove('open');
@@ -1534,8 +1563,33 @@ function drawChat(S) {
   }
   if (chatSeen()) readTo = last;
   const fresh = S.chat.filter(m => m.id && m.id !== Net.pid && m.k > readTo).length;
-  setText($('#talk'), fresh ? `Chat (${fresh})` : 'Chat');
+  setText($('#talk'), fresh ? `chat (${fresh})` : 'chat');
 }
+/* the three dots. over their head, or in the chat when that's covering the game */
+const typers = new Map();
+let typed = 0;
+const dots = c => el('span', { class: 'dots ' + (c || '') }, el('i'), el('i'), el('i'));
+function drawTyping() {
+  const S = Net.S, box = $('#typing'), on = mode === 'in' && S ? S.pl.filter(p => p.on && Date.now() - (typers.get(p.id) || 0) < 4000) : [], covered = narrow.matches && chat.classList.contains('open');
+  const key = covered ? on.map(p => p.id + p.name + p.col).join() : '';
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    if (key) box.style.setProperty('--c', on.length > 1 ? 'var(--cream)' : COL[on[0].col]);
+    box.replaceChildren(...(key ? [el('b', {}, on.length > 2 ? on.length + ' people' : list(on.map(p => p.name))), dots()] : []));
+  }
+  for (const [id, s] of slots) {
+    const has = s.el.querySelector('.over'), want = !covered && on.some(p => p.id === id);
+    if (want) { headUp(s); s.el.querySelector('.bubble')?.remove(); }
+    if (want && !has) s.el.append(dots('over')); else if (!want && has) has.remove();
+  }
+}
+function tellTyping() {
+  const on = !!chatIn.value.trim();
+  if (on ? Date.now() - typed < 1500 : !typed) return;
+  typed = on ? Date.now() : 0;
+  act({ t: 'typing', on });
+}
+chatIn.oninput = tellTyping;
 chatIn.placeholder = narrow.matches ? 'say something' : 'press enter to chat';
 $('#talk').onclick = () => { chat.classList.add('open'); log.scrollTop = log.scrollHeight; drawChat(Net.S); chatIn.focus({ preventScroll: true }); };
 $('#chatBack').onclick = () => { chat.classList.remove('open'); chatIn.blur(); };
@@ -1545,7 +1599,7 @@ $('#chatForm').onsubmit = e => {
   const x = chatIn.value.trim();
   if (!x) return chatIn.blur();
   if (!act({ t: 'chat', x })) return;
-  chatIn.value = '';
+  chatIn.value = ''; typed = 0;
   // still got letters to guess? give the keyboard back
   const b = Net.S.phase === 'play' && mine();
   if (b && !b.d && !narrow.matches) chatIn.blur();
@@ -1565,13 +1619,13 @@ addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 let netState = '';
 Net.onstatus = s => {
   netState = s;
-  if (s === 'full') return leave("that room's full, 8 is the limit");
-  if (s === 'kicked') return leave("you got kicked from that room, so you can't go back in");
-  if (s === 'dead') return leave("couldn't get through to that room. being on the same wifi helps, or make a new one");
+  if (s === 'full') return leave("that room's full, max is 8");
+  if (s === 'kicked') return leave("you got kicked from that room");
+  if (s === 'dead') return leave("couldn't connect to that room. try the same wifi or just make a new one");
   if (s === 'dup') { Net.pid = newPid(); return enter(Net.code, false); }   // copied tab, make it its own person
   const j = $('#joining');
-  if (j && s === 'quiet') setText(j, "Someone's there but not answering, trying again");
-  if (j && s === 'offline') setText(j, "Can't reach the server, still trying");
+  if (j && s === 'quiet') setText(j, "found the room but it's not answering, trying again");
+  if (j && s === 'offline') setText(j, "can't reach the server, still trying");
   if (Net.S && player(Net.S, Net.pid)) render();
 };
 
@@ -1584,7 +1638,7 @@ const say = t => { const p = el('p', {}, t), box = $('#live'); box.append(p); wh
 function guess(l) {
   const S = Net.S, b = mine();
   if (mode !== 'in' || !S || S.phase !== 'play' || !b || b.d || b.g.includes(l) || waiting.has(l) || Net.now() < S.st) return;
-  if (teamWait(S) > 0) { flash(`let someone else have a go first`); return; }
+  if (teamWait(S) > 0) { flash(`wait, someone else's turn`); return; }
   if (S.cfg.mode === 'team' && waiting.size) return;
   waiting.set(l, Date.now());   // first, the host hears itself straight away
   if (!act({ t: 'g', n: S.n, l })) waiting.delete(l);
@@ -1612,11 +1666,11 @@ Net.onchange = fx => {
       if (mineToo) { waiting.delete(f.l); Sound[f.k](); if (f.k === 'miss') navigator.vibrate?.(40); tally(f); }
       else if (team) Sound[f.k]();
       if (f.k === 'miss') { const s = slots.get(team ? '*' : f.id); if (s) kick(s.fig, 'hit'); }
-      if (team && !mineToo) flash(f.k === 'hit' ? `${who} found ${f.l}` : `${who} tried ${f.l}. no`);
+      if (team && !mineToo) flash(f.k === 'hit' ? `${who} found ${f.l}` : `${who} tried ${f.l}, nope`);
     }
     if (f.k === 'solved' || f.k === 'hanged') {
       if (mineToo || team) Sound[f.k]();
-      else flash(f.k === 'solved' ? `${who} got it` : `${who} is hanged`);
+      else flash(f.k === 'solved' ? `${who} got it` : `${who} died`);
       if (mineToo && !team) bump(f.k);
     }
     if ((f.k === 'hit' || f.k === 'miss') && (mineToo || team)) {
@@ -1625,7 +1679,9 @@ Net.onchange = fx => {
     }
     if (f.k === 'solved' || f.k === 'hanged') say(f.k === 'solved' ? `${team ? 'saved' : who + ' got it'}` : `${team ? 'hanged' : who + (mineToo ? ' are' : ' is') + ' hanged'}`);
     if (f.k === 'round') { waiting.clear(); flashEnd = 0; }
+    if (f.k === 'typing' && !mineToo) f.on ? typers.set(f.id, Date.now()) : typers.delete(f.id);
     if (f.k === 'chat') {
+      typers.delete(f.id);
       if (f.x.length < 17) bubble(f.id, f.x); else if (!mineToo && !chatSeen()) flash(`${who}: ${f.x.slice(0, 60)}`, 3500);
       if (!mineToo) Sound.tick();
     }
@@ -1636,7 +1692,7 @@ Net.onchange = fx => {
       waiting.clear(); flashEnd = 0;
       if (!team && S.b[Net.pid]?.d === 0) { const s = store.get('stats', {}); s.run = 0; store.set('stats', s); }
     }
-    if (f.k === 'kicked') { if (mineToo) return leave('you got kicked. rude'); Sound.miss(); }
+    if (f.k === 'kicked') { if (mineToo) return leave('you got kicked'); Sound.miss(); }
     if (f.k === 'end') finale(S);
   }
   tab.set('game', { code: Net.code, S });
@@ -1668,11 +1724,11 @@ function bump(k) {
 function showStats() {
   const s = store.get('stats', {}), bad = Object.entries(s.bad || {}).sort((a, b) => b[1] - a[1])[0];
   const row = (a, b) => [el('dt', {}, a), el('dd', {}, String(b))];
-  $('#box').replaceChildren(el('h2', {}, 'My stats'),
-    s.games || s.solved || s.hanged ? el('dl', {}, row('Games', s.games || 0), row('Wins', s.wins || 0), row('Words solved', s.solved || 0),
-      row('Times hanged', s.hanged || 0), row('Best streak', s.best || 0), bad ? row('Letter that keeps getting you', bad[0]) : null)
-      : el('p', {}, 'Nothing yet. Go lose a game first.'),
-    el('button', { class: 'link', onclick() { $('#box').close(); } }, 'Close'));
+  $('#box').replaceChildren(el('h2', {}, 'stats'),
+    s.games || s.solved || s.hanged ? el('dl', {}, row('games', s.games || 0), row('wins', s.wins || 0), row('words solved', s.solved || 0),
+      row('times you died', s.hanged || 0), row('best streak', s.best || 0), bad ? row('worst letter', bad[0]) : null)
+      : el('p', {}, 'no games yet'),
+    el('button', { class: 'link', onclick() { $('#box').close(); } }, 'close'));
   $('#box').showModal();
 }
 /* ---- host stuff ---- */
@@ -1686,20 +1742,20 @@ function drawBoss(S) {
   const others = S.pl.filter(p => p.id !== Net.pid), key = S.phase + JSON.stringify(others.map(p => [p.id, p.name, p.on, p.col]));
   if (box.dataset.key === key) return;
   box.dataset.key = key;
-  const skip = { play: 'Skip this word', reveal: 'Next word now', pick: 'Pick a word for them' }[S.phase];
-  box.replaceChildren(el('h2', {}, "You're the host"),
+  const skip = { play: 'skip this word', reveal: 'next word', pick: 'pick one for them' }[S.phase];
+  box.replaceChildren(el('h2', {}, 'host stuff'),
     others.length ? el('div', { class: 'boss' }, others.map(p => el('div', { style: '--c:' + COL[p.col] },
       el('b', {}, p.name),
-      p.on && el('button', { class: 'link', 'aria-label': `Make ${p.name} host`, onclick() { act({ t: 'host', id: p.id }); box.close(); } }, 'Make host'),
+      p.on && el('button', { class: 'link', 'aria-label': `Make ${p.name} host`, onclick() { act({ t: 'host', id: p.id }); box.close(); } }, 'make host'),
       el('button', { class: 'link', 'aria-label': `Kick ${p.name}`, onclick(e) {   // ask once, they can't come back
         const b = e.currentTarget;
         if (b.dataset.sure) return act({ t: 'kick', id: p.id });
-        b.dataset.sure = 1; setText(b, 'Sure?'); b.setAttribute('aria-label', `Really kick ${p.name}?`);
-      } }, 'Kick')))) : el('p', { class: 'note' }, 'nobody to boss around yet'),
+        b.dataset.sure = 1; setText(b, 'sure?'); b.setAttribute('aria-label', `Really kick ${p.name}?`);
+      } }, 'kick')))) : el('p', { class: 'note' }, 'no one else here yet'),
     el('div', { class: 'row' },
       skip && el('button', { class: 'link', onclick() { act({ t: 'skip' }); box.close(); } }, skip),
-      S.phase !== 'lobby' && el('button', { class: 'link', onclick() { act({ t: 'lobby' }); box.close(); } }, 'End the game'),
-      el('button', { class: 'link', onclick() { box.close(); } }, 'Close')));
+      S.phase !== 'lobby' && el('button', { class: 'link', onclick() { act({ t: 'lobby' }); box.close(); } }, 'end the game'),
+      el('button', { class: 'link', onclick() { box.close(); } }, 'close')));
 }
 $('#box').onclick = e => { if (e.target === $('#box')) $('#box').close(); };
 
@@ -1714,6 +1770,7 @@ function render() {
   ({ lobby: lobbyView, pick: pickView, play: playView, reveal: playView, end: endView })[S.phase](S);
   topStrip(S);
   drawChat(S);
+  drawTyping();
 }
 
 function people(S) {
@@ -1728,22 +1785,22 @@ function people(S) {
       v.pose = stand(won, won ? 'happy' : place === ranked.length - 1 && ranked.length > 1 && !team ? 'worry' : 'ok');
       v.sub = team ? `${p.hit} right, ${p.miss} wrong` : String(p.pts);
       if (!team && best > 0) v.step = [66, 40, 20][place] || 0;
-    } else if (S.phase === 'pick') { v.pose = stand(p.id === S.by); v.sub = p.id === S.by ? 'thinking' : String(p.pts); }
+    } else if (S.phase === 'pick') { v.pose = stand(p.id === S.by); v.sub = p.id === S.by ? 'picking' : String(p.pts); }
     else if (b) {
       const seen = p.id === Net.pid && S.phase === 'play' ? b.g + [...waiting.keys()].join('') : b.g;
       v.pose = b.d === 1 ? stand(true) : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' };
-      if (S.phase === 'play' && !b.d) v.pips = [letters(S.w).filter(l => seen.includes(l)).length, letterCount];
-      else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : S.cfg.mode !== 'race' ? 'nothing' : b.d === 2 ? 'dead' : 'too slow') : b.d === 1 ? 'got it' : 'dead';
+      if (S.phase === 'play' && !b.d) v.sub = `${letters(S.w).filter(l => seen.includes(l)).length}/${letterCount}`;
+      else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : S.cfg.mode !== 'race' ? '+0' : b.d === 2 ? 'dead' : 'too slow') : b.d === 1 ? 'got it' : 'dead';
     } else {
       const setter = p.id === S.by, saved = team && S.b['*']?.d === 1;
       v.pose = stand(saved || (setter && S.phase === 'play'), team && S.b['*']?.d === 2 ? 'worry' : saved || setter ? 'happy' : 'ok');
-      v.sub = setter ? (S.phase === 'reveal' ? (S.setGot ? '+' + S.setGot : 'nothing') : 'picked it') : team ? `${p.hit} right` : '';
+      v.sub = setter ? (S.phase === 'reveal' ? (S.setGot ? '+' + S.setGot : '+0') : 'picked it') : team ? `${p.hit} right` : '';
     }
     out.push(v);
   }
   if (team && S.b['*'] && S.phase !== 'end') {
     const b = S.b['*'];
-    out.splice(Math.ceil(out.length / 2), 0, { id: '*', name: 'this guy', col: 0, sub: b.d === 1 ? 'saved' : b.d === 2 || S.phase === 'reveal' ? 'gone' : many(LIVES - b.x, 'life').replace('lifes', 'lives'),
+    out.splice(Math.ceil(out.length / 2), 0, { id: '*', name: 'this guy', col: 0, sub: b.d === 1 ? 'saved' : b.d === 2 || S.phase === 'reveal' ? 'dead' : many(LIVES - b.x, 'life').replace('lifes', 'lives'),
       pose: b.d === 1 ? { stand: true, up: true, face: 'happy' } : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' } });
   }
   drawPeople(out);
@@ -1751,7 +1808,7 @@ function people(S) {
 
 function topStrip(S) {
   const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info');
-  setText(info, netState === 'moving' ? 'Switching host' : netState !== 'in' ? 'Getting you back in' : playing ? `Word ${S.n} of ${S.total}` : '');
+  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : playing ? `${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total}` : '');
   $('#boss').hidden = S.host !== Net.pid;
   drawBoss(S);
   const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st;
@@ -1776,9 +1833,9 @@ function lobbyView(S) {
   setSign('room' + code, () => {
     const b = el('button', { class: 'btn', onclick() {
       const link = location.origin + location.pathname + '#' + code;
-      const said = t => { setText(b, t); setTimeout(() => setText(b, 'Copy the link'), 1600); };
-      navigator.clipboard?.writeText(link).then(() => said('Copied, go send it'), () => { prompt('Copy this link', link); }) ?? prompt('Copy this link', link);
-    } }, 'Copy the link');
+      const said = t => { setText(b, t); setTimeout(() => setText(b, 'copy link'), 1600); };
+      navigator.clipboard?.writeText(link).then(() => said('copied'), () => { prompt('copy this link', link); }) ?? prompt('copy this link', link);
+    } }, 'copy link');
     return [el('h2', {}, code), b];
   });
   setPanel('lobby' + host, () => {
@@ -1787,9 +1844,9 @@ function lobbyView(S) {
     return el('div', { class: 'lobby' },
       pickOne('Mode', 'mode', MODES.map(m => [m, el('b', {}, MODE_TEXT[m][0]), el('span', {}, MODE_TEXT[m][1])]), 'mode'),
       el('div', {},
-        el('div', { class: 'set', id: 'packs' }, el('span', { class: 'lab' }, 'Words'), pickOne('Words', 'pack', Object.entries(PACK_TEXT))),
-        el('div', { class: 'set', id: 'rounds' }, el('span', { class: 'lab' }, 'Rounds'), pickOne('Rounds', 'rounds', ROUNDS.map(n => [n, String(n)]))),
-        el('div', { class: 'set' }, el('span', { class: 'lab' }, 'Seconds'), pickOne('Seconds', 'secs', SECS.map(n => [n, String(n)]))),
+        el('div', { class: 'set', id: 'packs' }, el('span', { class: 'lab' }, 'words'), pickOne('Words', 'pack', Object.entries(PACK_TEXT))),
+        el('div', { class: 'set', id: 'rounds' }, el('span', { class: 'lab' }, 'rounds'), pickOne('Rounds', 'rounds', ROUNDS.map(n => [n, String(n)]))),
+        el('div', { class: 'set' }, el('span', { class: 'lab' }, 'seconds'), pickOne('Seconds', 'secs', SECS.map(n => [n, String(n)]))),
         el('div', { class: 'go' }, el('button', { class: 'btn', id: 'go', onclick() {
           if (host) begin(); else act({ t: 'rdy', v: !player(Net.S, Net.pid).rdy });
         } }), el('span', { class: 'note', id: 'why' }))));
@@ -1800,11 +1857,11 @@ function lobbyView(S) {
     const stump = S.cfg.mode === 'stump', others = S.pl.filter(p => p.id !== S.host), slow = others.filter(p => !p.rdy), mine = player(S, Net.pid);
     $('#packs').hidden = $('#rounds').hidden = stump;
     if (host) {
-      setText(go, 'Start'); go.disabled = stump && S.pl.length < 2;
-      setText($('#why'), !others.length ? (stump ? 'needs at least two of you' : "just you so far, that's allowed") : slow.length ? `${list(slow.map(p => p.name))} ${slow.length > 1 ? "aren't" : "isn't"} ready` : "everyone's ready");
+      setText(go, 'start'); go.disabled = stump && S.pl.length < 2;
+      setText($('#why'), !others.length ? (stump ? 'need 2 people for this one' : "just you so far") : slow.length ? `${list(slow.map(p => p.name))} ${slow.length > 1 ? "aren't" : "isn't"} ready` : "everyone's ready");
     } else {
-      setText(go, mine.rdy ? 'Not ready' : 'Ready');
-      setText($('#why'), mine.rdy ? `waiting on ${nameOf(S.host)}` : `${nameOf(S.host)} picks the settings`);
+      setText(go, mine.rdy ? 'not ready' : 'ready');
+      setText($('#why'), mine.rdy ? `waiting for ${nameOf(S.host)}` : `${nameOf(S.host)} picks the settings`);
     }
   });
 }
@@ -1815,19 +1872,19 @@ function begin() {
 
 function pickView(S) {
   const mineNow = S.by === Net.pid;
-  setSign('pick' + S.n + S.by, () => mineNow ? el('h2', {}, 'Your word') : el('h2', {}, `${nameOf(S.by)} is up`));
+  setSign('pick' + S.n + S.by, () => mineNow ? el('h2', {}, 'your turn') : el('h2', {}, `${nameOf(S.by)}'s turn`));
   setPanel('pick' + S.n + mineNow, () => {
-    if (!mineNow) return el('div', { class: 'mid' }, el('p', { style: 'font-size:19px' }, `${nameOf(S.by)} is picking something horrible for you`), sayRow());
-    const w = el('input', { class: 'field', maxlength: 20, placeholder: 'something they know', 'aria-label': 'Your word', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'data-focus': true });
-    const h = el('input', { class: 'field', maxlength: 60, placeholder: 'a hint, if you feel nice', 'aria-label': 'Hint', autocomplete: 'off', style: 'font-size:18px' });
-    const note = el('span', { class: 'note', role: 'status' }, 'nobody gets it, you get nothing');
+    if (!mineNow) return el('div', { class: 'mid' }, el('p', { style: 'font-size:19px' }, `${nameOf(S.by)} is picking a word`), sayRow());
+    const w = el('input', { class: 'field', maxlength: 20, placeholder: 'type a word', 'aria-label': 'Your word', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'data-focus': true });
+    const h = el('input', { class: 'field', maxlength: 60, placeholder: 'hint (optional)', 'aria-label': 'Hint', autocomplete: 'off', style: 'font-size:18px' });
+    const note = el('span', { class: 'note', role: 'status' }, 'if nobody gets it you get 0 points');
     return el('form', { class: 'pick', onsubmit(e) {
       e.preventDefault();
       const ok = cleanWord(w.value);
-      if (!ok) { setText(note, '3 to 20 letters, no numbers'); w.focus(); return; }
+      if (!ok) { setText(note, 'has to be 3 to 20 letters, no numbers'); w.focus(); return; }
       act({ t: 'word', n: Net.S.n, w: ok, c: h.value });
-    } }, w, h, el('div', { class: 'row' }, el('button', { class: 'btn' }, 'Use this word'),
-      el('button', { class: 'link', type: 'button', onclick() { const [a, b] = randomWord('mix'); act({ t: 'word', n: Net.S.n, w: a, c: b, auto: 1 }); } }, "I can't think of one")), note);
+    } }, w, h, el('div', { class: 'row' }, el('button', { class: 'btn' }, 'use this word'),
+      el('button', { class: 'link', type: 'button', onclick() { const [a, b] = randomWord('mix'); act({ t: 'word', n: Net.S.n, w: a, c: b, auto: 1 }); } }, 'idk, pick one for me')), note);
   });
 }
 
@@ -1879,31 +1936,31 @@ function sayLine(S, b, setter, over) {
       const won = Object.keys(S.b).find(id => S.b[id].d === 1);
       return `${won ? `${nameOf(won)} got it${S.pl.length > 1 ? ' first' : ''}` : 'nobody got it'}${S.clue ? '. ' + S.clue : ''}`;
     }
-    return (S.clue ? S.clue + '. ' : '') + (S.n < S.total ? `next one in ${s}` : 'scores coming up');
+    return (S.clue ? S.clue + '. ' : '') + (S.n < S.total ? `next word in ${s}` : 'last word');
   }
   if (Date.now() < flashEnd) return flashText;
-  if (Net.now() < S.st) return S.cfg.mode === 'race' ? 'same word for everyone' : S.cfg.mode === 'team' ? 'you all share six lives' : '';
-  if (setter) return 'now watch them suffer';
+  if (Net.now() < S.st) return S.cfg.mode === 'race' ? 'everyone has the same word' : S.cfg.mode === 'team' ? 'you all share 6 lives' : '';
+  if (setter) return "they're guessing your word";
   if (!b) return '';
-  if (b.d === 1) return 'you got it. waiting on the others';
-  if (b.d === 2) return "well, you're dead. it was this";
+  if (b.d === 1) return 'got it! waiting for everyone else';
+  if (b.d === 2) return 'you died, this was the word';
   const hint = S.cfg.mode === 'stump' && S.clue ? `hint: ${S.clue}` : '';
   if (hint) return hint;
-  if (teamWait(S) > 0) return "someone else's go";
+  if (teamWait(S) > 0) return "someone else's turn";
   const n = LIVES - b.x;
-  return n === LIVES ? 'pick a letter' : n === 1 ? 'one more wrong and that\'s it' : `${n} wrong guesses left`;
+  return n === LIVES ? 'pick a letter' : n === 1 ? '1 wrong guess left' : `${n} wrong guesses left`;
 }
 
 function endView(S) {
   const team = S.cfg.mode === 'team', top = Math.max(...S.pl.map(p => p.pts)), won = S.pl.filter(p => p.pts === top), host = S.host === Net.pid;
-  const line = team ? `You saved ${S.saved} of ${S.total}`
+  const line = team ? `you saved ${S.saved} of ${S.total}`
     : S.pl.length === 1 ? `${top} points`
-    : top === 0 ? 'Nobody wins' : won.length > 1 ? `${list(won.map(p => p.name))} tied` : won[0].id === Net.pid ? 'You win' : `${won[0].name} wins`;
-  const under = team ? (S.saved === S.total ? 'all of them, show offs' : S.saved ? 'the rest had families' : 'every single one. wow') : top === 0 ? 'genuinely impressive' : '';
+    : top === 0 ? 'nobody wins' : won.length > 1 ? `${list(won.map(p => p.name))} tied` : won[0].id === Net.pid ? 'you win' : `${won[0].name} wins`;
+  const under = team ? (S.saved === S.total ? 'all of them!!' : S.saved ? '' : 'oof') : top === 0 ? 'how' : '';
   setSign('end' + line, () => [el('h2', {}, line), under && el('p', {}, under)]);
   const lonely = S.cfg.mode === 'stump' && online(S).length < 2;
   setPanel('end' + host + S.host + lonely, () => el('div', { class: 'mid' }, sayRow(), el('div', { class: 'go' }, host
-    ? [el('button', { class: 'btn', onclick: begin, disabled: lonely }, lonely ? 'Nobody left to stump' : 'Rematch'), el('button', { class: 'link', onclick: () => act({ t: 'lobby' }) }, 'Change the settings')]
+    ? [el('button', { class: 'btn', onclick: begin, disabled: lonely }, lonely ? 'need 2 people' : 'rematch'), el('button', { class: 'link', onclick: () => act({ t: 'lobby' }) }, 'change settings')]
     : el('p', { class: 'note' }, `${nameOf(S.host)} can start a rematch`))));
 }
 
@@ -1933,6 +1990,7 @@ function confetti() {
 Net.pid = tab.get('pid') || newPid();
 paintMute();
 setInterval(() => {
+  if (typers.size) drawTyping();
   for (const [l, t] of waiting) if (Date.now() - t > 4000) waiting.delete(l);
   if (mode === 'in' && Net.S && ['pick', 'play', 'reveal'].includes(Net.S.phase)) render();
 }, 250);

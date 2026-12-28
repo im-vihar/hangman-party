@@ -1,27 +1,27 @@
 # hangman party
 
-online hangman with your friends. make a room, send the link, try not to hang.
+online hangman with your friends. make a room, send them the link and play.
 
-![everyone hanging off the same beam](screenshot.jpg)
+![playing a round with chat open](screenshot.jpg)
 
 ## features
 
-- race: everyone gets the same word, first one to get it takes the round. wrong guesses cost you points
-- together: one word, six lives between all of you, no guessing twice in a row
-- stump them: take turns picking a word. you get points for wrong guesses, but nothing if nobody gets it
-- up to 8 people, or just you if they're all asleep
-- 380 words: animals, tech, food, aussie, hard. you find out what the weird ones mean after
+- race: everyone gets the same word, first one to get it wins the round. you lose points for wrong guesses
+- together: you all share 6 lives and you can't guess twice in a row
+- stump them: take turns picking the word, you get points when they guess wrong. if nobody gets it you get 0
+- up to 8 people, works alone too
+- 380 words: animals, tech, food, aussie and hard. it tells you what the word means after
 - the host gets a crown. click it to kick people, skip a word, end the game or make someone else host
-- host leaves? the next person takes over and the game keeps going
-- refresh or lose wifi and you're put back where you were
-- chat, no filter because they're your friends
-- start menu works like neovim: j/k, enter, or just press the letter
-- sounds, podium, stats (including the letter that keeps getting you)
-- works on phones, or play with your keyboard, enter jumps to chat
+- if the host leaves the next person becomes host and the game keeps going
+- if you refresh or your wifi drops you go back into the same game
+- chat, no filter. you can see when someone's typing
+- start menu is copied from neovim, so j/k and the letter shortcuts work
+- sounds, a podium at the end, stats
+- works on phones. on a computer you can just type, enter opens chat
 
 ## how it works
 
-one html file, plain js, no build, no backend. browsers talk to each other with [peerjs](https://peerjs.com). the host puts everyone's guesses in order, and every browser plays them back through the same rules, so everyone already has the whole game when the host disappears.
+it's one html file with plain js, no backend. browsers connect to each other with [peerjs](https://peerjs.com). guesses go to the host, the host sends them to everyone in the same order and every browser runs the same rules on them. so everyone has a full copy of the game, that's how someone else can take over if the host leaves.
 
 ## run it
 
@@ -29,6 +29,6 @@ one html file, plain js, no build, no backend. browsers talk to each other with 
 python -m http.server
 ```
 
-then open localhost:8000. two tabs count as two people.
+then open localhost:8000. open it in two tabs to test multiplayer.
 
 by vihar modugula
