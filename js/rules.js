@@ -111,10 +111,13 @@ function apply(S, e, id, nick, time) {
       if (S.phase === 'play' && S.cfg.mode !== 'team' && S.by !== id && S.tv !== id && !S.b[id]) S.b[id] = newBoard();
       break;
     }
-    case 'me':
+    case 'me': {
       if (!me || S.phase !== 'lobby') break;
+      const was = me.name;
       me.name = cleanName(e.name); me.col = freeCol(S, e.col, id);
+      if (me.name !== was) post(S, `${was} is ${me.name} now`);
       break;
+    }
     case 'leave': {
       if (!me || me.nick !== nick) break;
       me.on = false; me.rdy = false;

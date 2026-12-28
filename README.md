@@ -4,7 +4,7 @@
 
 <p align="center">online hangman with your friends. make a room, send them the link and play.</p>
 
-no accounts and nothing to install. up to 8 people, works on phones, and you can play it alone too.
+no accounts and nothing to install. up to 8 people, and it works on phones.
 
 ## modes
 
@@ -14,6 +14,8 @@ no accounts and nothing to install. up to 8 people, works on phones, and you can
 
 ## features
 
+- word of the day: one word a day, same for everyone, you get one go at it
+- play alone with random words, no timer and no room needed
 - room codes are 4 numbers. name your room, or make it public so it shows up on everyone's start screen
 - 380 words built in, or type in your own words and names
 - the host can pick the word every round

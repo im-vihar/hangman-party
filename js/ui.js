@@ -108,7 +108,7 @@ function slotFor(id) {
   let s = slots.get(id);
   if (!s) {
     const fig = figure(), label = el('span'), name = el('div', { class: 'name' }, label), sub = el('div', { class: 'sub' }), step = el('div', { class: 'step' });
-    s = { el: el('div', { class: 'slot' }, fig, step, el('div', { class: 'tag' }, name, sub)), fig, name, label, sub, step };
+    s = { el: el('div', { class: 'slot', onclick: id === Net.pid && openMe }, fig, step, el('div', { class: 'tag' }, name, sub)), fig, name, label, sub, step };
     slots.set(id, s);
   }
   return s;
@@ -220,6 +220,8 @@ function showMenu() {
     const items = [
       ['make a room', 'm', () => showWho()],
       ['join a room', 'r', () => showCode()],
+      [dayDone() ? 'word of the day, done' : 'word of the day', 'd', () => playSolo(today())],
+      ['play alone', 'a', () => playSolo()],
       ['stats', 's', showStats],
       [Sound.on ? 'sound on' : 'sound off', 'o', b => { $('#mute').click(); b.firstChild.textContent = Sound.on ? 'sound on' : 'sound off'; }]
     ];
@@ -291,24 +293,48 @@ function showCode() {
     } }, code, note, el('button', { class: 'btn' }, 'next'), el('button', { class: 'link', type: 'button', onclick: back }, 'back'))];
   });
 }
+/* you, your name and the colours. for the start screen and the lobby */
+function whoBits(who, taken = [], changed) {
+  const fig = figure(), stand = el('div', { class: 'stand' }, fig);
+  const draw = () => { stand.style.setProperty('--c', COL[who.col]); pose(fig, { stand: true, up: !!who.name, face: who.name ? 'happy' : 'ok' }); };
+  const name = el('input', { class: 'field', maxlength: 12, placeholder: 'your name', 'aria-label': 'Your name', autocomplete: 'off', spellcheck: 'false', value: who.name, 'data-focus': true });
+  name.oninput = () => { who.name = cleanText(name.value, 12); draw(); changed?.(); };
+  const heads = el('div', { class: 'heads', role: 'radiogroup', 'aria-label': 'Your colour' });
+  COL.forEach((c, i) => heads.append(el('button', {
+    type: 'button', role: 'radio', 'aria-label': COL_NAME[i] + (taken.includes(i) ? ', taken' : ''), 'aria-checked': String(i === who.col), disabled: taken.includes(i), style: '--c:' + c,
+    onclick() { who.col = i; [...heads.children].forEach((b, k) => b.setAttribute('aria-checked', String(k === i))); draw(); changed?.(); }
+  })));
+  draw();
+  return { stand, name, heads };
+}
+const saveMe = () => { store.set('name', me.name); store.set('col', me.col); };
 function showWho() {
   show('who', () => {
-    const fig = figure(), stand = el('div', { class: 'stand' }, fig);
-    const draw = () => { stand.style.setProperty('--c', COL[me.col]); pose(fig, { stand: true, up: !!me.name, face: me.name ? 'happy' : 'ok' }); };
-    const name = el('input', { class: 'field', maxlength: 12, placeholder: 'your name', 'aria-label': 'Your name', autocomplete: 'off', spellcheck: 'false', value: me.name, 'data-focus': true });
-    name.oninput = () => { me.name = cleanText(name.value, 12); store.set('name', me.name); draw(); };
-    const heads = el('div', { class: 'heads', role: 'radiogroup', 'aria-label': 'Your colour' });
-    COL.forEach((c, i) => heads.append(el('button', {
-      type: 'button', role: 'radio', 'aria-label': COL_NAME[i], 'aria-checked': String(i === me.col), style: '--c:' + c,
-      onclick() { me.col = i; store.set('col', i); [...heads.children].forEach((b, k) => b.setAttribute('aria-checked', String(k === i))); draw(); }
-    })));
-    draw();
+    const { stand, name, heads } = whoBits(me, [], saveMe);
     return [el('h2', {}, invited ? 'joining ' + (Board.list.find(r => r.code === invited)?.name || invited) : 'who are you?'), el('form', { class: 'who', onsubmit(e) {
       e.preventDefault();
       if (!me.name) return wiggle(name);
       enter(invited || newCode(), !invited);
     } }, stand, name, heads, el('button', { class: 'btn' }, invited ? 'join' : 'make the room'), el('button', { class: 'link', type: 'button', onclick: back }, 'back'))];
   });
+}
+/* same thing from the lobby */
+const canChange = () => mode === 'in' && Net.S?.phase === 'lobby' && !onBoard();
+function openMe() {
+  if (!canChange()) return;
+  const S = Net.S, box = $('#box'), p = player(S, Net.pid), who = { name: p.name, col: p.col };
+  const used = S.pl.filter(x => x !== p).map(x => x.col), taken = new Set(used).size < COLS ? used : [];
+  const { stand, name, heads } = whoBits(who, taken);
+  delete box.dataset.boss;
+  box.replaceChildren(el('form', { class: 'who', 'aria-label': 'Change your name or colour', onsubmit(e) {
+    e.preventDefault();
+    if (!who.name) return wiggle(name);
+    Object.assign(me, who); saveMe();
+    Net.name = me.name; Net.col = me.col;
+    act({ t: 'me', ...who });
+    box.close();
+  } }, stand, name, heads, el('button', { class: 'btn' }, 'save'), el('button', { class: 'link', type: 'button', onclick() { box.close(); } }, 'cancel')));
+  box.showModal();
 }
 
 function newPid() {
@@ -342,7 +368,7 @@ function leave(why = '') {
   Net.close();
   $('#box').close();
   mode = 'out'; invited = ''; status = why; waiting.clear(); typers.clear(); typed = 0; chatIn.value = ''; drawTyping();
-  tab.set('room', null); tab.set('game', null);
+  tab.set('room', null); tab.set('game', null); tab.set('solo', null);
   history.replaceState(null, '', location.pathname);
   panelKey = signKey = ''; panel.replaceChildren(); sign.replaceChildren(); $('#log').replaceChildren(); $('#chat').classList.remove('open');
   drawPeople([]);
@@ -456,6 +482,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches('input, textarea') || $('#box').open) return;
   if (mode !== 'in' || $('#room').hidden) return;
   if (e.key === 'Enter' && !e.target.matches('button') && !narrow.matches && !Net.S?.quiet) { e.preventDefault(); chatIn.focus(); }
+  if (e.key === 'Enter' && !e.target.matches('button')) $('#after .btn')?.click();
   if (/^[a-z]$/i.test(e.key)) guess(e.key.toLowerCase());
 });
 
@@ -503,7 +530,7 @@ Net.onchange = fx => {
     if (f.k === 'kicked') { if (mineToo) return leave('you got kicked'); Sound.miss(); }
     if (f.k === 'end') finale(S);
   }
-  tab.set('game', { code: Net.code, S });
+  if (S.solo) saveSolo(S); else tab.set('game', { code: Net.code, S });
   render();
 };
 
@@ -609,7 +636,8 @@ function render() {
   const S = Net.S;
   if (mode !== 'in' || !S || !player(S, Net.pid)) return;
   openRoom();
-  document.title = 'hangman party, ' + Net.code;
+  document.title = 'hangman party, ' + (Net.code || (S.solo?.day ? 'word of the day' : 'playing alone'));
+  if ($('#box .who') && !canChange()) $('#box').close();
   document.body.classList.toggle('tv', onBoard());
   document.body.dataset.look = S.phase === 'lobby' ? 'lobby' : S.phase === 'end' ? 'end' : 'game';
   people(S);
@@ -629,7 +657,7 @@ function people(S) {
     shown = all.filter(p => p.id === Net.pid || top.includes(p));
   }
   for (const p of S.phase === 'end' && !team ? ranked.filter(p => shown.includes(p)) : shown) {
-    const b = team ? null : S.b[p.id], v = { id: p.id, name: p.name, col: p.col, off: !p.on, host: p.id === S.host };
+    const b = team ? null : S.b[p.id], v = { id: p.id, name: p.name, col: p.col, off: !p.on, host: p.id === S.host && !S.solo };
     const stand = (up, face = up ? 'happy' : 'ok') => ({ stand: true, up, face });
     if (S.phase === 'lobby') { v.pose = stand(p.rdy || p.id === S.host); v.sub = p.id === S.host ? 'host' : p.rdy ? 'ready' : shown.length > 5 ? '' : 'not ready'; }
     else if (S.phase === 'end') {
@@ -642,6 +670,7 @@ function people(S) {
       const seen = p.id === Net.pid && S.phase === 'play' ? b.g + [...waiting.keys()].join('') : b.g;
       v.pose = b.d === 1 ? stand(true) : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' };
       if (S.phase === 'play' && !b.d) v.sub = `${letters(S.w).filter(l => seen.includes(l)).length}/${letterCount}`;
+      else if (S.solo) v.sub = b.d === 1 ? 'got it' : 'dead';
       else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : S.cfg.mode !== 'race' ? '+0' : b.d === 2 ? 'dead' : 'too slow') : b.d === 1 ? 'got it' : 'dead';
     } else {
       const setter = p.id === S.by, saved = team && S.b['*']?.d === 1;
@@ -660,10 +689,10 @@ function people(S) {
 
 function topStrip(S) {
   const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info');
-  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}` : '');
-  $('#boss').hidden = S.host !== Net.pid;
+  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : S.solo ? (S.solo.day ? 'word of the day' : 'playing alone') : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}` : '');
+  $('#boss').hidden = S.host !== Net.pid || !!S.solo;
   drawBoss(S);
-  const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st;
+  const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st && !S.solo;
   clock.hidden = !show;
   if (show) {
     const t = String(Math.max(0, S.phase === 'play' ? Math.min(left, S.cfg.secs) : left));
@@ -713,6 +742,7 @@ function lobbyView(S) {
       items.map(([v, ...kids]) => el('button', { class: cls, role: 'radio', 'data-k': key, 'data-v': v, disabled: !host, onclick: () => key === 'list' && v === 'own' && (Net.S.cfg.list === 'own' || !Net.S.cfg.own.length) ? openWords() : act({ t: 'cfg', c: { [key]: v } }) }, ...kids)));
     return el('div', { class: 'lobby' },
       el('div', {}, pickOne('Mode', 'mode', MODES.map(m => [m, el('b', {}, MODE_TEXT[m][0]), el('span', {}, MODE_TEXT[m][1])]), 'mode'),
+        el('button', { class: 'link more', id: 'change', onclick: openMe }, 'change my name or colour'),
         host && el('button', { class: 'link more', onclick: openBoss }, 'chat, censor and board settings')),
       el('div', {},
         el('div', { class: 'set', id: 'lists' }, el('span', { class: 'lab' }, 'words'), pickOne('Words', 'list', Object.entries(LIST_TEXT))),
@@ -728,6 +758,7 @@ function lobbyView(S) {
     for (const b of panel.querySelectorAll('[data-k]')) b.setAttribute('aria-checked', String(String(S.cfg[b.dataset.k]) === b.dataset.v));
     const stump = S.cfg.mode === 'stump', others = players(S).filter(p => p.id !== S.host), slow = others.filter(p => !p.rdy), mine = player(S, Net.pid);
     const own = S.cfg.list === 'own';
+    $('#change').hidden = onBoard();
     $('#lists').hidden = $('#picks').hidden = $('#rounds').hidden = stump;
     panel.querySelector('[data-v=order]').hidden = panel.querySelector('[data-k=rounds][data-v="0"]').hidden = !own;
     setText(panel.querySelector('[data-v=own]'), own ? `own words (${S.cfg.own.length})` : 'own words');
@@ -790,7 +821,7 @@ function playView(S) {
     const keys = el('div', { class: 'keys' }, ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(r => el('div', {}, [...r].map(l =>
       el('button', { class: 'key', 'data-key': l, 'aria-label': l, onclick: () => guess(l) }, l)))));
     if (tv) return [word, el('p', { id: 'say' }), el('div', { id: 'scores' })];
-    return [word, el('p', { id: 'say' }), keys, Object.assign(sayRow(), { id: 'says', hidden: true })];
+    return [word, el('p', { id: 'say' }), keys, S.solo ? el('div', { id: 'after' }) : Object.assign(sayRow(), { id: 'says', hidden: true })];
   }, () => {
     const S = Net.S, word = panel.querySelector('.word');
     if (!word || !S || !['play', 'reveal'].includes(S.phase)) return;
@@ -817,10 +848,13 @@ function playView(S) {
       k.setAttribute('aria-disabled', String(used || w || early));
       k.setAttribute('aria-label', l + (used ? S.w.includes(l) ? ', right' : ', wrong' : ''));
     }
-    keys.hidden = done; $('#says').hidden = !done || S.quiet;
+    keys.hidden = done;
+    if (!S.solo) $('#says').hidden = !done || S.quiet;
+    else if (over && !$('#after').firstChild) $('#after').append(soloNext(S));
   });
 }
 function sayLine(S, b, setter, over) {
+  if (over && S.solo) return soloLine(b);
   if (over) {
     const s = Math.max(1, Math.ceil((S.dl - Net.now()) / 1000));
     if (S.cfg.mode === 'race') {
@@ -891,8 +925,9 @@ setInterval(() => {
   if (mode === 'in' && Net.S && ['pick', 'play', 'reveal'].includes(Net.S.phase)) render();
 }, 250);
 addEventListener('DOMContentLoaded', () => {
-  const room = tab.get('room'), game = tab.get('game');
+  const room = tab.get('room'), game = tab.get('game'), solo = tab.get('solo');
   if (room && me.name && (!invited || invited === room)) enter(room, false, game?.code === room ? game.S : null);
+  else if (solo && !invited) playSolo(solo.day, solo);
   else showHome();
   Promise.race([document.fonts.load('40px "Mochiy Pop One"', 'hangman'), new Promise(r => setTimeout(r, 1200))]).finally(() => document.body.classList.add('in'));
 });

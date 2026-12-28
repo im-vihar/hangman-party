@@ -442,6 +442,19 @@ function randomWord() {
   }
   return w;
 }
+/* word of the day. days are counted from 1970 and the list gets shuffled the
+   same way for everyone, so no word comes back until they've all had a day */
+const today = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+function dayWord(day) {
+  const list = [...WORDS];
+  let r = Math.floor(day / list.length) + 1;
+  for (let i = list.length - 1; i > 0; i--) {
+    r = r * 48271 % 2147483647;
+    const j = r % (i + 1);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list[day % list.length];
+}
 function noteSeen(w) {
   if (!w || seen.includes(w)) return;
   seen.push(w);
