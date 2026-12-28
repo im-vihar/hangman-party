@@ -51,6 +51,8 @@ ai was used for
 - minorly in messages or text shown to the user (e.g this screen description in host panel)
 - assistance in the peer js implementation
 - a little bit of bot logic
+- picking of the fonts
+- setting up the users and messages for the showcase screenshots
 
 otherwise 80% - 90% of the code is human written.
 
