@@ -148,6 +148,17 @@ dialog .row { display: flex; flex-wrap: wrap; gap: 0 24px; }
   position: absolute; left: 50%; bottom: calc(var(--tag) + var(--up, 0px) + var(--head, 0px)); z-index: 5; background: var(--c); color: var(--ink); max-width: 220px; overflow: hidden; text-overflow: ellipsis;
   font: 400 16px/1.1 var(--big); padding: 8px 11px; white-space: nowrap; translate: calc(-50% + var(--hx, 0px)) var(--hy, 0px); animation: say 2.6s both;
 }
+/* heist, space between the sides */
+.slot.gap { margin-left: clamp(14px, 7cqw, 72px); } .many .slot.gap { margin: 0; }
+#theirs { text-align: center; margin-top: 10px; color: var(--dim); font-weight: 500; }
+/* the boss */
+#bossbar { display: flex; align-items: center; gap: 14px; max-width: 620px; margin: 0 auto 12px; }
+#bossbar svg { width: 58px; flex: none; overflow: visible; }
+#bossbar path { fill: none; stroke: var(--coral); stroke-width: 6; stroke-linecap: round; } #bossbar circle { fill: var(--coral); }
+#bossbar .ko, #bossbar.beaten .mad { display: none; } #bossbar.beaten .ko { display: inline; }
+#bossbar div { flex: 1; height: 18px; background: var(--line); clip-path: polygon(0 12%, 40% 0, 100% 10%, 99.4% 88%, 55% 100%, .5% 90%); }
+#bossbar i { display: block; height: 100%; background: var(--coral); transform: scaleX(var(--hp, 1)); transform-origin: left; transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); }
+#bossbar span { font-weight: 500; min-width: 6.2em; }
 /* last words, stays there */
 .slot .said {
   position: absolute; left: 50%; bottom: calc(var(--tag) + var(--up, 0px) + var(--head, 0px)); z-index: 4; pointer-events: none; translate: calc(-50% + var(--hx, 0px)) var(--hy, 0px); width: max-content; max-width: min(190px, 100% - 6px);
@@ -222,6 +233,7 @@ body[data-look=end] .fig { max-height: 62%; margin-top: auto; }
 #panel .key.yes { color: var(--mint); }
 #panel .key.no { color: #6f685c; }
 .key.yes::after { content: ''; position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -20px 0 0 -21px; border: 3px solid var(--mint); border-radius: 48% 52% 45% 55% / 55% 46% 54% 45%; rotate: -14deg; }
+.key.voted::after { content: ''; position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -20px 0 0 -21px; border: 3px solid var(--cream); border-radius: 48% 52% 45% 55% / 55% 46% 54% 45%; rotate: -14deg; }
 .key.no::after { content: ''; position: absolute; left: 14%; right: 14%; top: 48%; height: 5px; background: var(--coral); rotate: -34deg; clip-path: polygon(0 30%, 40% 0, 100% 25%, 96% 80%, 55% 100%, 3% 75%); }
 .keys.shut .key:not(.yes):not(.no) { opacity: .45; }
 .says { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin-top: 8px; }
@@ -339,13 +351,14 @@ dialog .link { margin-top: 14px; } dialog .who .link { margin: -8px 0 0; }
   body[data-look=lobby] #wall { height: 150px; }
   #sign:not(:empty) { padding: 0 0 8px; } #sign .btn { margin-top: 12px; }
   .slot .name { font-size: 14px; } .slot .sub { font-size: 14px; }
-  .key { width: calc((100cqw - 32px - 53px) / 10); font-size: 24px; } .key.yes::after { width: 35px; height: 38px; margin: -18px 0 0 -17.5px; }
+  .key { width: calc((100cqw - 32px - 53px) / 10); font-size: 24px; } .key.yes::after, .key.voted::after { width: 35px; height: 38px; margin: -18px 0 0 -17.5px; }
   body.many[data-look=lobby] .slot { --tag: 24px; }
   #wall::before { top: 40px; width: 50px; } .keys, .keys div { gap: 5px; }
   .crowd .said { display: none; } .slot .said { font-size: 13px; padding: 3px 6px 4px; border-width: 2px; }
   .crowd .slot .name { font-size: 13px; text-overflow: clip; } .crowd .slot .sub { font-size: 13px; overflow: hidden; }
   .crowd .crown { width: 11px; height: 10px; margin-right: 2px; vertical-align: 0; }
   .crowd .slot.me { flex-grow: 1.5; }
+  .word.long > div { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
   #chat .field { font-size: 16px; }
 }
 @media (max-height: 860px) {

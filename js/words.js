@@ -36,3 +36,16 @@ wallaby, walrus, waltz, watermelon, webcam, whizz, wifi router, wizard, wobbegon
 woop woop, wreath, wrought, wryly, wyvern, xylem, xylophone, yacht, yeah nah, yeoman, you beauty, zephyr,
 zigzag, zilch, zodiac, zucchini
 `.trim().split(/,\s*/);
+
+/* only for the boss at the end, all 14 letters or more */
+const BOSS_WORDS = `
+accomplishments, acknowledgement, advertisements, archaeologists, autobiographical, characteristics,
+choreographers, cinematographer, claustrophobia, commercialisation, confidentiality, congratulations,
+counterproductive, crystallisation, disappointment, disproportionately, electrocardiogram, electromagnetic,
+embarrassingly, enthusiastically, entrepreneurship, experimentally, extraterrestrial, hippopotamuses,
+hypersensitive, hyperventilating, incompatibility, incomprehensible, indistinguishable, industrialisation,
+infrastructure, intercontinental, internationally, irresponsibility, microorganisms, misinterpretation,
+misunderstanding, multimillionaire, overcompensating, oversimplification, photosynthesis, procrastination,
+responsibilities, simultaneously, straightforward, telecommunications, thoughtlessness, transformation,
+trustworthiness, uncharacteristically, uncomfortableness, unenthusiastically, unsportsmanlike
+`.trim().split(/,\s*/);

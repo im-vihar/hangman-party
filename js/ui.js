@@ -6,7 +6,9 @@ const SAYS = ['gg', 'lol', 'bruh', 'how', 'hurry up', 'ez'];
 const MODE_TEXT = {
   race: ['race', 'first one to get the word wins the round'],
   team: ['together', "you all share 6 lives. can't guess twice in a row"],
-  stump: ['stump them', 'take turns picking the word, you get points when they guess wrong']
+  brain: ['one brain', 'everyone picks a letter in secret, the most picked one gets guessed'],
+  stump: ['stump them', 'take turns picking the word, you get points when they guess wrong'],
+  heist: ['heist', 'two sides write a word for each other, first to crack theirs gets the point']
 };
 const LIST_TEXT = { ours: 'normal', own: 'own words' };
 const PICK_TEXT = { random: 'random', order: 'in order', host: 'host picks' };
@@ -124,7 +126,7 @@ function drawPeople(people) {
     const s = slotFor(p.id);
     if (box.children[i] !== s.el) box.insertBefore(s.el, box.children[i] || null);
     s.el.style.setProperty('--c', COL[p.col] || COL[0]);
-    s.el.classList.toggle('off', !!p.off); s.el.classList.toggle('me', p.id === Net.pid);
+    s.el.classList.toggle('off', !!p.off); s.el.classList.toggle('me', p.id === Net.pid); s.el.classList.toggle('gap', !!p.gap);
     s.step.style.height = (p.step || 0) + 'px'; s.el.style.setProperty('--up', (p.step || 0) + 'px');
     setText(s.label, p.name);
     const crown = s.name.querySelector('svg');
@@ -135,7 +137,7 @@ function drawPeople(people) {
     if (p.said) headUp(s);
   });
   box.classList.toggle('crowd', people.length > 5);
-  document.body.classList.toggle('many', people.length > 9);
+  document.body.classList.toggle('many', people.length > (innerWidth < 640 ? 9 : 10));
   box.style.setProperty('--cols', Math.ceil(people.length / (people.length > 20 ? 3 : 2)));
   for (const [id, x] of before) {   // slide to the new spot instead of jumping
     const s = slots.get(id), d = s ? x - s.el.getBoundingClientRect().left : 0;
@@ -169,7 +171,7 @@ function setPanel(key, make, after) {
   const first = !panelKey;
   panelKey = key;
   clearTimeout(panelTimer);
-  const put = () => { swapping = false; panel.replaceChildren(...[make()].flat()); panel.classList.remove('swap'); after?.(); if (!document.activeElement?.matches('input')) panel.querySelector('[data-focus]')?.focus({ preventScroll: true }); };
+  const put = () => { swapping = false; panel.replaceChildren(...[make()].flat().filter(Boolean)); panel.classList.remove('swap'); after?.(); if (!document.activeElement?.matches('input')) panel.querySelector('[data-focus]')?.focus({ preventScroll: true }); };
   if (first) return put();
   swapping = true;
   panel.classList.add('swap');
@@ -480,12 +482,13 @@ function guess(l) {
   const S = Net.S, b = mine();
   if (mode !== 'in' || !S || S.phase !== 'play' || !b || b.d || b.g.includes(l) || waiting.has(l) || Net.now() < S.st) return;
   if (teamWait(S) > 0) { flash(`wait, someone else's turn`); return; }
-  if (S.cfg.mode === 'team' && waiting.size) return;
+  if ((shared(S) || heist(S)) && waiting.size) return;
+  if (S.v[Net.pid] === l) return;
   waiting.set(l, Date.now());   // first, the host hears itself straight away
   if (!act({ t: 'g', n: S.n, l })) waiting.delete(l);
   render();
 }
-const teamWait = S => S.cfg.mode === 'team' && S.last?.id === Net.pid && guessers(S).length > 1 ? TEAM_WAIT - (Net.now() - S.last.t) : 0;
+const teamWait = S => turnWait(S, Net.pid, Net.now());
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches('input, textarea') || $('#box').open) return;
   if (mode !== 'in' || $('#room').hidden) return;
@@ -501,13 +504,30 @@ Net.onchange = fx => {
   const S = Net.S;
   if (!player(S, Net.pid) && !fx.some(f => f.k === 'kicked' && f.id === Net.pid)) return;
   if (S.w) noteSeen(S.w);
-  if (fx.some(f => f.k === 'reveal')) say(`the word was ${S.w}`);
+  if (fx.some(f => f.k === 'reveal')) say(`the word was ${wordOf(S, Net.pid)}`);
   for (const f of fx) {
-    const mineToo = f.id === Net.pid, who = nameOf(f.id), team = S.cfg.mode === 'team';
+    const mineToo = f.id === Net.pid, who = nameOf(f.id), key = boardKey(S, f.id), team = key !== f.id && key === boardKey(S, Net.pid);
+    if (f.k === 'vote' && mineToo) { waiting.clear(); Sound.tick(); }
+    if (f.k === 'votes') {
+      const all = Object.keys(f.v).length, same = f.n === all && all > 1 ? 'everyone' : f.tie ? 'tie' : `${f.n} of ${all}`;
+      waiting.clear();
+      Sound[f.hit ? 'hit' : 'miss']();
+      if (f.v[Net.pid] && !S.w.includes(f.v[Net.pid])) tally({ k: 'miss', l: f.v[Net.pid] });
+      for (const id in f.v) bubble(id, f.v[id]);
+      if (!f.hit && slots.has('*')) jolt(slots.get('*').fig);
+      const t = same === 'tie' ? `it was a tie, went with ${f.l}` : `${same} said ${f.l}`;
+      flash(t + (f.hit ? '' : ', nope'), 3000); say(`${t}, ${f.hit ? 'right' : `wrong, ${LIVES - S.b['*'].x} left`}`);
+    }
+    if (S.boss && (f.k === 'hit' || f.k === 'miss')) {
+      waiting.delete(f.l);
+      if (!mineToo) { Sound[f.k](); flash(f.n ? `${who} hit it for ${f.n}` : `${who} tried ${f.l}, nope`); }
+      if (f.n) $('#bossbar')?.animate([{ translate: '0' }, { translate: '-9px 2px' }, { translate: '7px -2px' }, { translate: '0' }], 240);
+    }
+    if (f.k === 'beaten') Sound.solved();
     if (f.k === 'hit' || f.k === 'miss') {
       if (mineToo) { waiting.delete(f.l); Sound[f.k](); if (f.k === 'miss') navigator.vibrate?.(40); tally(f); }
       else if (team) Sound[f.k]();
-      if (f.k === 'miss') { const s = slots.get(team ? '*' : f.id); if (s) jolt(s.fig); }
+      if (f.k === 'miss') { const s = slots.get(key); if (s) jolt(s.fig); }
       if (team && !mineToo) flash(f.k === 'hit' ? `${who} found ${f.l}` : `${who} tried ${f.l}, nope`);
     }
     if (f.k === 'solved' || f.k === 'hanged') {
@@ -534,7 +554,8 @@ Net.onchange = fx => {
     if (f.k === 'timeup') Sound.hanged();
     if (f.k === 'reveal') {
       waiting.clear(); flashEnd = 0;
-      if (!team && S.b[Net.pid]?.d === 0) { const s = store.get('stats', {}); s.run = 0; store.set('stats', s); }
+      if (S.boss?.hp > 0 || (S.h && S.h.won === 1 - sideOf(S, Net.pid))) Sound.hanged();
+      if (!team && !S.boss && S.b[Net.pid]?.d === 0) { const s = store.get('stats', {}); s.run = 0; store.set('stats', s); }
     }
     if (f.k === 'kicked') { if (mineToo) return leave('you got kicked'); Sound.miss(); }
     if (f.k === 'end') finale(S);
@@ -545,7 +566,7 @@ Net.onchange = fx => {
 
 function finale(S) {
   if (onBoard()) { confetti(); return Sound.win(); }
-  const all = players(S), top = Math.max(...all.map(p => p.pts)), won = S.cfg.mode === 'team' ? S.saved > S.total / 2 : player(S, Net.pid).pts === top && top > 0;
+  const all = players(S), top = Math.max(...all.map(p => p.pts)), side = sideOf(S, Net.pid), won = heist(S) ? S.score[side] > S.score[1 - side] : shared(S) ? S.saved > S.total / 2 : player(S, Net.pid).pts === top && top > 0;
   const s = store.get('stats', {});
   s.games = (s.games || 0) + 1;
   if (won && all.some(p => !p.bot && p.id !== Net.pid)) s.wins = (s.wins || 0) + 1;
@@ -657,8 +678,8 @@ function render() {
 }
 
 function drawRoom(S) {
-  const out = [], team = S.cfg.mode === 'team', letterCount = letters(S.w).length;
-  const all = players(S), ranked = [...all].sort((a, b) => b.pts - a.pts), best = ranked[0]?.pts;
+  const out = [], two = heist(S), team = shared(S) || two, letterCount = letters(S.w).length;
+  const all = two ? players(S).sort((a, b) => a.team - b.team) : players(S), ranked = [...all].sort((a, b) => b.pts - a.pts), best = ranked[0]?.pts;
   // a whole class only fits on the board, everyone else sees themselves and the top few
   let shown = all;
   if (all.length > ROOM_MAX && (!onBoard() || S.phase === 'end')) {
@@ -670,24 +691,38 @@ function drawRoom(S) {
     const stand = (up, face = up ? 'happy' : 'ok') => ({ stand: true, up, face });
     if (S.phase === 'lobby') { v.pose = stand(p.rdy || p.id === S.host); v.sub = p.id === S.host ? 'host' : p.bot ? p.bot + (shown.length > 4 ? '' : ' bot') : p.rdy ? 'ready' : shown.length > 5 ? '' : 'not ready'; }
     else if (S.phase === 'end') {
-      const place = ranked.filter(x => x.pts > p.pts).length, won = team ? S.saved > S.total / 2 : p.pts === best && best > 0;
+      const place = ranked.filter(x => x.pts > p.pts).length, won = two ? S.score[p.team] > S.score[1 - p.team] : team ? S.saved > S.total / 2 : p.pts === best && best > 0;
       v.pose = stand(won, won ? 'happy' : place === ranked.length - 1 && ranked.length > 1 && !team ? 'worry' : 'ok');
-      v.sub = team ? `${p.hit} right, ${p.miss} wrong` : String(p.pts);
+      v.sub = team ? `${p.hit} right${innerWidth < 640 || shown.length > 5 ? '' : `, ${p.miss} wrong`}` : String(p.pts);
       if (!team && best > 0) v.step = [66, 40, 20][place] || 0;
-    } else if (S.phase === 'pick') { v.pose = stand(p.id === S.by); v.sub = p.id === S.by ? 'picking' : String(p.pts); }
+    } else if (S.phase === 'pick' && two) { const t = S.h.by.indexOf(p.id); v.pose = stand(t >= 0); v.sub = t < 0 ? '' : S.h.w[t] ? 'done' : 'writing'; }
+    else if (S.phase === 'pick') { v.pose = stand(p.id === S.by); v.sub = p.id === S.by ? 'picking' : String(p.pts); }
     else if (b) {
       const seen = p.id === Net.pid && S.phase === 'play' ? b.g + [...waiting.keys()].join('') : b.g;
       v.pose = b.d === 1 ? stand(true) : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' };
-      if (S.phase === 'play' && !b.d) v.sub = `${letters(S.w).filter(l => seen.includes(l)).length}/${letterCount}`;
+      if (S.boss && (S.phase === 'reveal' || b.d !== 2)) v.sub = '+' + b.got;
+      else if (S.phase === 'play' && !b.d) v.sub = `${letters(S.w).filter(l => seen.includes(l)).length}/${letterCount}`;
       else if (S.solo) v.sub = b.d === 1 ? 'got it' : b.d === 2 ? 'dead' : 'too slow';
       else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : S.cfg.mode !== 'race' ? '+0' : b.d === 2 ? 'dead' : 'too slow') : b.d === 1 ? 'got it' : 'dead';
     } else {
-      const setter = p.id === S.by, saved = team && S.b['*']?.d === 1;
-      v.pose = stand(saved || (setter && S.phase === 'play'), team && S.b['*']?.d === 2 ? 'worry' : saved || setter ? 'happy' : 'ok');
-      v.sub = setter ? (S.phase === 'reveal' && S.cfg.mode === 'stump' ? (S.setGot ? '+' + S.setGot : '+0') : 'picked it') : team ? `${p.hit} right` : '';
+      const setter = p.id === S.by, guy = team && S.b[boardKey(S, p.id)], saved = guy && (guy.d === 1 || (two && S.h?.won === p.team));
+      v.pose = stand(saved || (setter && S.phase === 'play'), guy && (guy.d === 2 || (two && S.h?.won === 1 - p.team)) ? 'worry' : saved || setter ? 'happy' : 'ok');
+      v.sub = setter ? (S.phase === 'reveal' && S.cfg.mode === 'stump' ? (S.setGot ? '+' + S.setGot : '+0') : 'picked it') : voting(S) && S.phase === 'play' && p.on ? (S.v[p.id] ? 'picked' : 'thinking') : team ? `${p.hit} right` : '';
     }
     v.said = S.said[p.id];
     out.push(v);
+  }
+  const teamOf = id => player(S, id).team;
+  if (two) { const i = out.findIndex(v => teamOf(v.id) === 1); if (i > 0) out[i].gap = true; }
+  if (two && S.b['*0'] && S.phase !== 'end') {
+    const my = sideOf(S, Net.pid);
+    for (const t of [1, 0]) {
+      const from = out.findIndex(v => player(S, v.id)?.team === t), n = shown.filter(p => p.team === t).length;
+      const at = n ? from + Math.ceil(n / 2) : t ? out.length : 0, b = S.b['*' + t], won = b.d === 1 || S.h.won === t;
+      out.splice(at, 0, { id: '*' + t, name: my == null ? SIDES[t] + ' guy' : my === t ? 'your guy' : 'their guy', col: 0, gap: !n && t === 1,
+        sub: won ? 'saved' : b.d === 2 ? 'dead' : S.phase === 'reveal' ? 'too slow' : many(LIVES - b.x, 'life').replace('lifes', 'lives'),
+        pose: won ? { stand: true, up: true, face: 'happy' } : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' } });
+    }
   }
   if (team && S.b['*'] && S.phase !== 'end') {
     const b = S.b['*'];
@@ -700,8 +735,8 @@ function drawRoom(S) {
 }
 
 function topStrip(S) {
-  const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info');
-  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : S.solo ? (S.solo.day ? 'word of the day' : soloBot(S) ? `you vs ${soloBot(S).name}` : 'playing alone') : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}` : '');
+  const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info'), side = sideOf(S, Net.pid) || 0;
+  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : S.solo ? (S.solo.day ? 'word of the day' : soloBot(S) ? `you vs ${soloBot(S).name}` : 'playing alone') : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${S.boss ? 'boss' : `${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total - (hasBoss(S) ? 1 : 0)}`}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}${heist(S) ? `, ${onBoard() ? 'left' : 'you'} ${S.score[side]}, ${onBoard() ? 'right' : 'them'} ${S.score[1 - side]}` : ''}` : '');
   $('#boss').hidden = S.host !== Net.pid || !!S.solo;
   drawBoss(S);
   const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st && !S.solo;
@@ -716,7 +751,7 @@ function topStrip(S) {
   }
   // 3, 2, 1
   const c = S.phase === 'play' && Math.ceil((S.st - Net.now()) / 1000);
-  const n = c > 0 && S.n === 1 && S.cfg.mode !== 'stump' ? String(c) : '', count = $('#count');
+  const n = c > 0 && c < 4 && countIn(S) ? String(c) : '', count = $('#count');
   if (count.textContent !== n) { count.replaceChildren(...(n ? [el('b', {}, n)] : [])); if (n) Sound.tick(); }
   if (S.phase === 'play' || S.phase === 'reveal') setSign('none', () => []);
 }
@@ -759,7 +794,9 @@ function lobbyView(S) {
       el('div', {},
         el('div', { class: 'set', id: 'lists' }, el('span', { class: 'lab' }, 'words'), pickOne('Words', 'list', Object.entries(LIST_TEXT))),
         el('div', { class: 'set', id: 'picks' }, el('span', { class: 'lab' }, 'next word'), pickOne('Next word', 'pick', Object.entries(PICK_TEXT).map(([k, t]) => [k, host && k === 'host' ? 'i pick' : t]))),
+        el('div', { class: 'set', id: 'sides' }, el('span', { class: 'lab' }, 'sides'), el('div', { class: 'opts' }, el('button', { class: 'opt', id: 'swap', onclick: () => act({ t: 'side' }) }, 'switch my side'), host && el('button', { class: 'opt', onclick: mixUp }, 'mix everyone up'))),
         el('div', { class: 'set', id: 'rounds' }, el('span', { class: 'lab' }, 'rounds'), pickOne('Rounds', 'rounds', [...ROUNDS.map(n => [n, String(n)]), [0, 'all']])),
+        el('div', { class: 'set', id: 'ends' }, el('span', { class: 'lab' }, 'last word'), pickOne('Last word', 'boss', [[false, 'normal'], [true, 'boss fight']])),
         el('div', { class: 'set' }, el('span', { class: 'lab' }, 'seconds'), pickOne('Seconds', 'secs', SECS.map(n => [n, String(n)]))),
         host && el('div', { class: 'set', id: 'bots' }, el('span', { class: 'lab' }, 'add a bot'), el('div', { class: 'opts' }, BOTS.map(v => el('button', { class: 'opt', 'data-bot': v, 'aria-label': `Add ${v} bot`, onclick: () => act({ t: 'bot', v, r: Math.random() * 2 ** 31 | 0 }) }, v)), el('button', { class: 'opt', id: 'nobots', onclick: () => act({ t: 'bot' }) }, 'remove all'))),
         el('div', { class: 'go' }, el('button', { class: 'btn', id: 'go', onclick() {
@@ -770,9 +807,10 @@ function lobbyView(S) {
     if (!go || !S || S.phase !== 'lobby') return;
     for (const b of panel.querySelectorAll('[data-k]')) b.setAttribute('aria-checked', String(String(S.cfg[b.dataset.k]) === b.dataset.v));
     const stump = S.cfg.mode === 'stump', others = players(S).filter(p => p.id !== S.host), slow = others.filter(p => !p.rdy), mine = player(S, Net.pid);
-    const own = S.cfg.list === 'own';
+    const two = heist(S), own = S.cfg.list === 'own' && !two;
     $('#change').hidden = onBoard();
-    $('#lists').hidden = $('#picks').hidden = $('#rounds').hidden = stump;
+    $('#lists').hidden = $('#picks').hidden = $('#ends').hidden = stump || two;
+    $('#rounds').hidden = stump; $('#sides').hidden = !two; $('#swap').hidden = onBoard();
     panel.querySelector('[data-v=order]').hidden = panel.querySelector('[data-k=rounds][data-v="0"]').hidden = !own;
     setText(panel.querySelector('[data-v=own]'), own ? `own words (${S.cfg.own.length})` : 'own words');
     if (host) {
@@ -780,25 +818,32 @@ function lobbyView(S) {
       panel.querySelectorAll('[data-bot]').forEach(b => { b.disabled = full; });
       $('#nobots').hidden = !bots;
       setText(go, 'start'); go.disabled = !canStart(S);
-      setText($('#why'), !canStart(S) ? (onBoard() && !stump ? 'waiting for people to join' : 'need 2 people for this one') : !others.length ? "just you so far" : slow.length > 3 ? `${slow.length} people aren't ready` : slow.length ? `${list(slow.map(p => p.name))} ${slow.length > 1 ? "aren't" : "isn't"} ready` : "everyone's ready");
+      setText($('#why'), !canStart(S) ? two ? 'need someone on both sides' : (onBoard() && !stump ? 'waiting for people to join' : 'need 2 people for this one') : !others.length ? "just you so far" : slow.length > 3 ? `${slow.length} people aren't ready` : slow.length ? `${list(slow.map(p => p.name))} ${slow.length > 1 ? "aren't" : "isn't"} ready` : "everyone's ready");
     } else {
       setText(go, mine.rdy ? 'not ready' : 'ready');
       setText($('#why'), mine.rdy ? `waiting for ${nameOf(S.host)}` : `${nameOf(S.host)} picks the settings`);
     }
   });
 }
+function mixUp() {
+  const ids = players(Net.S).map(p => p.id);
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  act({ t: 'side', left: ids.slice(0, Math.ceil(ids.length / 2)) });
+}
 function begin() {
   act(Net.S.cfg.mode === 'stump' ? { t: 'start' } : { t: 'start', w: nextWord(Net.S, true) });
 }
 
 function pickView(S) {
-  const mineNow = S.by === Net.pid, stump = S.cfg.mode === 'stump', tv = onBoard();
-  setSign('pick' + S.n + S.by, () => el('h2', {}, !stump ? (mineNow ? 'pick a word' : `word ${S.n}`) : mineNow ? 'your turn' : `${nameOf(S.by)}'s turn`));
-  setPanel('pick' + S.n + mineNow, () => {
-    if (!mineNow) return el('div', { class: 'mid' }, el('p', { style: 'font-size:19px' }, `${nameOf(S.by)} is picking a word`), tv ? scores() : sayRow());
+  const two = heist(S), my = two && S.h.by.indexOf(Net.pid), mineNow = two ? my >= 0 && !S.h.w[my] : S.by === Net.pid, stump = S.cfg.mode === 'stump' || two, tv = onBoard();
+  const other = two && 1 - sideOf(S, Net.pid), wait = !two ? `${nameOf(S.by)} is picking a word` : tv ? 'both sides are writing a word for each other'
+    : S.h.w[other] ? `they have to crack ${S.h.w[other]}. waiting for theirs` : `${nameOf(S.h.by[other])} is writing a word for the other side`;
+  setSign('pick' + S.n + S.by, () => el('h2', {}, two ? `word ${S.n}` : !stump ? (mineNow ? 'pick a word' : `word ${S.n}`) : mineNow ? 'your turn' : `${nameOf(S.by)}'s turn`));
+  setPanel('pick' + S.n + mineNow + (two ? wait : ''), () => {
+    if (!mineNow) return el('div', { class: 'mid' }, el('p', { style: 'font-size:19px' }, wait), tv ? scores() : sayRow());
     const w = el('input', { class: 'field' + (tv ? ' secret' : ''), maxlength: 20, placeholder: 'type a word', 'aria-label': 'Your word', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'data-focus': true });
     const h = el('input', { class: 'field', maxlength: 60, placeholder: 'hint (optional)', 'aria-label': 'Hint', autocomplete: 'off', style: 'font-size:18px' });
-    const note = el('span', { class: 'note', role: 'status' }, stump ? 'if nobody gets it you get 0 points' : tv ? "what you type is hidden so they can't see it on the screen" : "you sit this word out since you know it");
+    const note = el('span', { class: 'note', role: 'status' }, two ? 'the other side has to crack this' : stump ? 'if nobody gets it you get 0 points' : tv ? "what you type is hidden so they can't see it on the screen" : "you sit this word out since you know it");
     const left = !stump && !tv ? S.cfg.own.filter(x => !S.used.includes(x)).slice(0, 12) : [];
     return el('form', { class: 'pick', onsubmit(e) {
       e.preventDefault();
@@ -839,7 +884,7 @@ function sayRow() {
 
 /* everyone's points, for the board and big rooms */
 function scores() {
-  const S = Net.S, team = S.cfg.mode === 'team', score = p => team ? p.hit : p.pts;
+  const S = Net.S, team = shared(S) || heist(S), score = p => team ? p.hit : p.pts;
   const ranked = players(S).sort((a, b) => score(b) - score(a)), top = ranked.slice(0, 12);
   const cols = Math.min(3, Math.ceil(top.length / 4));
   return el('ol', { class: 'scores', style: `column-count:${cols};max-width:${cols * 300}px` }, top.map(p => el('li', { style: '--c:' + COL[p.col], class: p.on ? '' : 'off' },
@@ -847,26 +892,42 @@ function scores() {
 }
 function playView(S) {
   const tv = onBoard(), setter = S.by === Net.pid && !tv, b0 = mine(), over = S.phase === 'reveal', done = over || setter || (!b0 && !tv) || !!b0?.d;
-  setPanel('play' + S.n + S.w + tv, () => {
-    const segs = S.w.split(' '), long = Math.max(...segs.map(s => s.length)), big = tv ? 84 : long > 13 ? 44 : 56;
-    const word = el('div', { class: 'word', role: 'img', style: `--fs:min(${big}px, calc((100cqw - var(--pad) * 2 - 8px) / ${(long * 1.04).toFixed(2)}))` },
+  const two = heist(S), my = sideOf(S, Net.pid), W = wordOf(S, Net.pid), makeWord = (w, t) => {
+    const segs = w.split(' '), long = Math.max(...segs.map(s => s.length)), big = tv ? 84 : long > 13 ? 44 : 56, split = S.boss && innerWidth < 640 ? Math.ceil(long / 2) : long;
+    return el('div', { 'data-side': t, class: 'word' + (S.boss ? ' long' : ''), role: 'img', style: `--fs:min(${big}px, calc((100cqw - var(--pad) * 2 - 8px) / ${(split * 1.04).toFixed(2)}))` },
       segs.map(seg => el('div', {}, [...seg].map(ch => /[a-z]/.test(ch) ? el('span', { class: 'cell', 'data-l': ch }, el('b')) : el('span', { class: 'cell gap on' }, el('b', {}, ch))))));
+  };
+  setPanel('play' + S.n + (two ? S.h.w.join() : S.w) + tv, () => {
+    const word = tv && two ? S.h.w.map((w, t) => [el('p', { class: 'note', style: 'text-align:center' }, SIDES[t] + ' side'), makeWord(w, t)]).flat() : [makeWord(W)];
     const keys = el('div', { class: 'keys' }, ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(r => el('div', {}, [...r].map(l =>
       el('button', { class: 'key', 'data-key': l, 'aria-label': l, onclick: () => guess(l) }, l)))));
-    if (tv) return [word, el('p', { id: 'say' }), el('div', { id: 'scores' })];
-    return [word, el('p', { id: 'say' }), keys, S.solo ? el('div', { id: 'after' }) : Object.assign(sayRow(), { id: 'says', hidden: true })];
+    const top = S.boss && bossBar();
+    if (tv) return [top, ...word, el('p', { id: 'say' }), el('div', { id: 'scores' })];
+    return [top, ...word, two && el('p', { id: 'theirs' }), el('p', { id: 'say' }), keys, S.solo ? el('div', { id: 'after' }) : Object.assign(sayRow(), { id: 'says', hidden: true })];
   }, () => {
     const S = Net.S, word = panel.querySelector('.word');
     if (!word || !S || !['play', 'reveal'].includes(S.phase)) return;
-    const b = mine(), g = (b || (tv && S.b['*']))?.g || '', got = l => g.includes(l) || (waiting.has(l) && S.w.includes(l));
+    const b = mine(), g = (b || (tv && (S.boss || S.b['*'])))?.g || '', got = l => g.includes(l) || (!voting(S) && waiting.has(l) && W.includes(l));
+    // the others are still fighting the boss, so don't show it to dead people yet
+    const show = done && (over || !S.boss || !b?.d);
+    if (S.boss) { const bar = $('#bossbar'); bar.style.setProperty('--hp', Math.max(0, S.boss.hp) / S.boss.max); bar.classList.toggle('beaten', S.boss.hp <= 0); setText(bar.querySelector('span'), many(Math.max(0, S.boss.hp), 'letter') + ' left'); }
+    if (two && !tv) {
+      const w = S.h.w[1 - my], tried = S.b['*' + (1 - my)].g;
+      setText($('#theirs'), over ? `theirs was ${w}` : `their go at yours: ${[...w].map(c => /[a-z]/.test(c) && !tried.includes(c) ? '_' : c).join(' ')}`);
+    }
+    if (two && tv) for (const w of panel.querySelectorAll('.word')) for (const c of w.querySelectorAll('[data-l]')) {
+      const l = c.dataset.l, hit = S.b['*' + w.dataset.side].g.includes(l);
+      if (hit || over) c.firstChild.textContent = l;
+      c.classList.toggle('on', hit || over); c.classList.toggle('missed', over && !hit);
+    }
     let heard = '';
-    for (const c of word.querySelectorAll('[data-l]')) {
-      const l = c.dataset.l, on = got(l) || done;
+    if (!two || !tv) for (const c of word.querySelectorAll('[data-l]')) {
+      const l = c.dataset.l, on = got(l) || show;
       if (on) c.firstChild.textContent = l;
       c.classList.toggle('on', on); c.classList.toggle('missed', on && !got(l) && !setter);
       heard += on ? l + ' ' : 'blank ';
     }
-    word.setAttribute('aria-label', heard);
+    word.setAttribute('aria-label', heard || 'the word');
     setText($('#say'), sayLine(S, b, setter, over));
     if (tv) {
       const box = $('#scores'), key = JSON.stringify(players(S).map(p => [p.name, p.on, p.pts, p.hit]));
@@ -876,18 +937,33 @@ function playView(S) {
     const early = Net.now() < S.st, hold = teamWait(S) > 0, keys = panel.querySelector('.keys');
     keys.classList.toggle('shut', early || hold);
     for (const k of keys.querySelectorAll('.key')) {
-      const l = k.dataset.key, used = g.includes(l), w = waiting.has(l);
-      k.classList.toggle('yes', (used || w) && S.w.includes(l)); k.classList.toggle('no', (used || w) && !S.w.includes(l));
-      k.setAttribute('aria-disabled', String(used || w || early));
-      k.setAttribute('aria-label', l + (used ? S.w.includes(l) ? ', right' : ', wrong' : ''));
+      const l = k.dataset.key, used = g.includes(l), w = waiting.has(l) && !voting(S);
+      k.classList.toggle('yes', (used || w) && W.includes(l)); k.classList.toggle('no', (used || w) && !W.includes(l));
+      const voted = S.v[Net.pid] === l;
+      k.classList.toggle('voted', voted && !used);
+      k.setAttribute('aria-disabled', String(used || w || voted || early));
+      k.setAttribute('aria-label', l + (used ? W.includes(l) ? ', right' : ', wrong' : voted ? ', your pick' : ''));
     }
     keys.hidden = done;
     if (!S.solo) { drawLast(S); $('#says').hidden = !done || S.quiet || !!$('#last'); }
     else if (over && !$('#after').firstChild) $('#after').append(soloNext(S));
   });
 }
+function bossBar() {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 74 40'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<g class="mad"><path d="M6 8 30 17M68 7 45 17"/><circle cx="21" cy="26" r="5"/><circle cx="54" cy="26" r="5"/></g><path class="ko" d="m12 12 16 18m0-18L12 30m34-18 16 18m0-18L46 30"/>';
+  return el('div', { id: 'bossbar' }, s, el('div', {}, el('i')), el('span'));
+}
 function sayLine(S, b, setter, over) {
   if (over && S.solo) return soloLine(S, b);
+  if (over && S.boss) return S.boss.hp <= 0 ? 'you beat the boss' : 'the boss won';
+  if (over && heist(S)) {
+    const won = S.h.won, my = sideOf(S, Net.pid), cracked = won >= 0 && S.b['*' + won].d === 1;
+    if (won < 0) return 'too slow, nobody gets the point';
+    if (onBoard()) return `${SIDES[won]} side ${cracked ? 'cracked it first' : 'gets the point'}`;
+    return won === my ? (cracked ? 'your side got it first' : 'you get the point') : cracked ? 'they got it first' : 'they get the point';
+  }
   if (over) {
     const s = Math.max(1, Math.ceil((S.dl - Net.now()) / 1000));
     if (S.cfg.mode === 'race') {
@@ -897,28 +973,36 @@ function sayLine(S, b, setter, over) {
     return S.n < S.total ? `next word in ${s}` : 'last word';
   }
   if (Date.now() < flashEnd) return flashText;
-  if (Net.now() < S.st) return S.cfg.mode === 'race' ? 'everyone has the same word' : S.cfg.mode === 'team' ? 'you all share 6 lives' : '';
+  if (S.boss && Net.now() < S.st) return `boss fight. you all guess at once, ${many(S.boss.lives, 'life').replace('lifes', 'lives')} each`;
+  if (Net.now() < S.st) return S.cfg.mode === 'race' ? 'everyone has the same word' : shared(S) ? 'you all share 6 lives' : '';
+  if (heist(S) && Net.now() < S.st) return 'first side to crack theirs gets the point';
   if (setter) return "they're guessing your word";
-  const hint = S.hint ? `hint: ${S.hint}` : '';
+  const clue = heist(S) ? S.h.c[sideOf(S, Net.pid)] : S.hint, hint = clue ? `hint: ${clue}` : '';
+  if (heist(S) && onBoard()) return 'first side to crack theirs gets the point';
   if (onBoard()) {
     const n = Object.values(S.b).filter(x => !x.d).length, left = S.b['*'] && LIVES - S.b['*'].x;
     return hint || (left ? (left === 1 ? '1 wrong guess left' : `${left} wrong guesses left`) : n === 1 ? '1 person still guessing' : `${n} people still guessing`);
   }
   if (!b) return '';
   if (b.d === 1) return 'got it! waiting for everyone else';
-  if (b.d === 2) return 'you died, this was the word';
+  if (b.d === 2) return S.boss ? 'you died, but they can still beat it' : 'you died, this was the word';
   if (hint) return hint;
   if (teamWait(S) > 0) return "someone else's turn";
+  if (voting(S)) {
+    const all = guessers(S).length, n = guessers(S).filter(p => S.v[p.id]).length;
+    return !n ? 'pick a letter, nobody can see it yet' : `${n} of ${all} picked, ${Math.max(0, Math.ceil((S.vd - Net.now()) / 1000))} seconds left`;
+  }
   const n = LIVES - b.x;
   return n === LIVES ? 'pick a letter' : n === 1 ? '1 wrong guess left' : `${n} wrong guesses left`;
 }
 
 function endView(S) {
-  const team = S.cfg.mode === 'team', all = players(S), top = Math.max(0, ...all.map(p => p.pts)), won = all.filter(p => p.pts === top), host = S.host === Net.pid;
-  const line = team ? `${onBoard() ? 'they' : 'you'} saved ${S.saved} of ${S.total}`
+  const two = heist(S), team = shared(S), all = players(S), top = Math.max(0, ...all.map(p => p.pts)), won = all.filter(p => p.pts === top), host = S.host === Net.pid;
+  const [hi, lo] = [...S.score].sort((a, b) => b - a), best = S.score[1] > S.score[0] ? 1 : 0;
+  const line = two ? hi === lo ? `it's a tie, ${hi} each` : `${onBoard() ? SIDES[best] + ' side wins' : best === sideOf(S, Net.pid) ? 'your side wins' : 'they win'} ${hi} to ${lo}` : team ? `${onBoard() ? 'they' : 'you'} saved ${S.saved} of ${S.total}`
     : all.length === 1 ? `${onBoard() ? all[0].name + ' got ' : ''}${top} points`
     : top === 0 ? 'nobody wins' : won.length > 3 ? `${won.length} people tied` : won.length > 1 ? `${list(won.map(p => p.name))} tied` : won[0].id === Net.pid ? 'you win' : `${won[0].name} wins`;
-  const under = team ? (S.saved === S.total ? 'all of them!!' : S.saved ? '' : 'oof') : top === 0 ? 'how' : '';
+  const under = two ? '' : team ? (S.saved === S.total ? 'all of them!!' : S.saved ? '' : 'oof') : top === 0 ? 'how' : '';
   setSign('end' + line, () => [el('h2', {}, line), under && el('p', {}, under)]);
   const lonely = !canStart(S), table = all.length > ROOM_MAX;
   setPanel('end' + host + S.host + lonely + S.quiet, () => el('div', { class: 'mid' }, onBoard() ? null : sayRow(), table && scores(), el('div', { class: 'go' }, host

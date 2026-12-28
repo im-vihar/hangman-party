@@ -150,11 +150,12 @@ const Net = {
     const now = this.now();
     this.role = 'host'; this.trying = this.up = null;
     this.S ||= newState();
-    this.S.chat ||= []; this.S.cn ||= 0; this.S.ban ||= []; this.S.used ||= []; this.S.said ||= {}; this.S.cfg.own ||= []; this.S.cfg.pick ||= 'random';
+    this.S.chat ||= []; this.S.cn ||= 0; this.S.ban ||= []; this.S.used ||= []; this.S.said ||= {}; this.S.v ||= {}; this.S.score ||= [0, 0]; this.S.pl.forEach((p, i) => { p.team ??= i % 2; }); this.S.cfg.own ||= []; this.S.cfg.pick ||= 'random'; this.S.cfg.boss ??= false;
     if (alone) for (const p of people(this.S)) if (p.id !== this.pid) apply(this.S, { t: 'leave' }, p.id, p.nick, now);
     // clocks differ a bit, keep the round ending when it was going to
     const slip = Date.now() - now;
     if (this.S.dl) { this.S.dl += slip; this.S.st += slip; }
+    if (this.S.vd) this.S.vd += slip;
     const keep = player(this.S, this.pid);
     this.take({ t: 'hi', name: this.name, col: keep ? keep.col : this.col }, this.pid, this.addr);
     this.S.host = this.pid;
@@ -279,20 +280,21 @@ const Net = {
     for (const p of all) if (canTalk(S, p.id, now) && ready('last' + p.id, 1000 + Math.random() * 1500)) this.take({ t: 'last', n: S.n, x: BOT_LAST[Math.random() * BOT_LAST.length | 0] }, p.id, p.nick);
     if (S.phase === 'reveal') return;
     if (S.phase === 'pick') {
+      if (heist(S)) S.h.by.forEach((id, t) => { const p = player(S, id); if (p?.bot && S.phase === 'pick' && !S.h.w[t] && ready(id, 1500 + Math.random() * 2000)) this.take({ t: 'word', n: S.n, w: randomWord() }, id, p.nick); });
       const p = player(S, S.by);
       if (p?.bot && ready(p.id, 1500 + Math.random() * 2000)) this.take({ t: 'word', n: S.n, w: randomWord() }, p.id, p.nick);
       return;
     }
     if (now < S.st) return;
     // no need to take their time once every person is done. sharing lives, they hang back a bit
-    const team = S.cfg.mode === 'team', slow = team ? 1.5 * all.length : guessers(S).some(p => !p.bot && S.b[p.id] && !S.b[p.id].d) ? 1 : .35;
+    const brain = voting(S), slow = S.boss ? .8 + .3 * all.length : brain ? 1 : heist(S) ? 1.5 : shared(S) ? 1.5 * all.length : guessers(S).some(p => !p.bot && S.b[p.id] && !S.b[p.id].d) ? 1 : .35;
     for (const p of all) {
       const b = boardOf(S, p.id);
       if (S.phase !== 'play' || !b || b.d || S.by === p.id) continue;
-      if (team && S.last?.id === p.id && now - S.last.t < TEAM_WAIT && guessers(S).length > 1) continue;
+      if (turnWait(S, p.id, now) > 0 || (brain && S.v[p.id])) continue;
       if (!ready(p.id, botWait(p.bot) * slow)) continue;
-      const shown = [...S.w].map(c => /[a-z]/.test(c) && !b.g.includes(c) ? '_' : c).join('');
-      this.take({ t: 'g', n: S.n, l: botLetter(p.bot, shown, b.g, S.cfg.list === 'own' ? S.cfg.own : undefined) }, p.id, p.nick);
+      const shown = [...wordOf(S, p.id)].map(c => /[a-z]/.test(c) && !b.g.includes(c) ? '_' : c).join('');
+      this.take({ t: 'g', n: S.n, l: botLetter(p.bot, shown, b.g, S.cfg.list === 'own' && !S.boss && !heist(S) ? S.cfg.own : undefined) }, p.id, p.nick);
     }
   },
 
@@ -307,10 +309,11 @@ const Net = {
     if (this.role !== 'host') return;
     for (const p of [...this.conns.values()]) if (now - p.heard > 12000) this.gone(p);
     this.bots();
+    if (S.phase === 'play' && S.vd && now >= S.vd) this.send({ t: 'votes', n: S.n });
     if (!['pick', 'play', 'reveal'].includes(S.phase) || now < S.dl) return;
     if (S.phase === 'play') return this.send({ t: 'time', n: S.n });
     const w = nextWord(S);
-    this.send(S.phase === 'pick' ? { t: 'word', n: S.n, w, auto: 1 } : { t: 'next', n: S.n, w });
+    this.send(S.phase === 'pick' ? { t: 'word', n: S.n, w, auto: 1, ...(heist(S) && { all: 1, w: randomWord(), w2: randomWord() }) } : { t: 'next', n: S.n, w });
   }
 };
 
@@ -457,6 +460,7 @@ function scrub(S, m, id) {
 
 /* the next word for these settings */
 function nextWord(S, first) {
+  if (!first && hasBoss(S) && S.n + 1 === S.total) return BOSS_WORDS[Math.floor(Math.random() * BOSS_WORDS.length)];
   const own = S.cfg.own || [];
   if (S.cfg.list !== 'own' || !own.length) return randomWord();
   const used = first ? [] : S.used, turn = used.length % own.length, now = used.slice(used.length - turn);

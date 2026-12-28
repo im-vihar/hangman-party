@@ -10,10 +10,13 @@ no accounts and nothing to install. up to 8 people, and it works on phones.
 
 - race: everyone gets the same word, first one to get it wins the round. wrong guesses cost points
 - together: you all share 6 lives and you can't guess twice in a row
+- one brain: everyone picks a letter in secret and the most picked one gets guessed. you share 6 lives
 - stump them: take turns picking the word, you get points when they guess wrong. if nobody gets it you get 0
+- heist: two sides write a word for each other. first side to crack theirs gets the point, and if your guy dies they get it
 
 ## features
 
+- boss fight: turn it on and the game ends with one huge word. everyone guesses at once and every letter knocks some of its health off
 - word of the day: one word a day, same for everyone, you get one go at it
 - play alone with random words, or against a bot. no timer and no room needed
 - bots: easy, normal or hard. add them to a room or play one on your own. they only see what you see, so they have to work the word out too
