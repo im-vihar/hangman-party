@@ -15,7 +15,8 @@ no accounts and nothing to install. up to 8 people, and it works on phones.
 ## features
 
 - word of the day: one word a day, same for everyone, you get one go at it
-- play alone with random words, no timer and no room needed
+- play alone with random words, or against a bot. no timer and no room needed
+- bots: easy, normal or hard. add them to a room or play one on your own. they only see what you see, so they have to work the word out too
 - room codes are 4 numbers. name your room, or make it public so it shows up on everyone's start screen
 - 380 words built in, or type in your own words and names
 - the host can pick the word every round

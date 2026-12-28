@@ -14,6 +14,7 @@ const newState = () => ({
 });
 
 const online = S => S.pl.filter(p => p.on);
+const people = S => S.pl.filter(p => p.on && !p.bot);
 const players = S => S.pl.filter(p => p.id !== S.tv);
 const guessers = S => online(S).filter(p => p.id !== S.tv && p.id !== S.by);
 const roomMax = S => S.tv ? CLASS_MAX : ROOM_MAX;
@@ -96,7 +97,8 @@ function apply(S, e, id, nick, time) {
       const here = !!me?.on;   // just moved to a new host, not news
       if (!p) {
         if (players(S).length >= roomMax(S) && id !== S.tv) {
-          const gone = S.pl.findIndex(x => !x.on);
+          let gone = S.pl.findIndex(x => !x.on);
+          if (gone < 0 && S.phase === 'lobby') gone = S.pl.findIndex(x => x.bot);   // people come first
           if (gone < 0) break;
           S.pl.splice(gone, 1);
         }
@@ -124,9 +126,21 @@ function apply(S, e, id, nick, time) {
       fx.push({ k: 'left', id, n: me.name });
       post(S, `${me.name} left`);
       if (S.phase === 'lobby') S.pl = S.pl.filter(p => p !== me);
-      if (isHost) S.host = online(S)[0]?.id || null;
+      if (isHost) S.host = people(S)[0]?.id || null;
       if (S.phase === 'pick' && S.by === id) S.dl = time;
       maybeFinish(S, time, fx);
+      break;
+    }
+    case 'bot': {
+      if (!isHost || S.phase !== 'lobby') break;
+      if (!e.v) { S.pl = S.pl.filter(p => !p.bot); break; }
+      const names = BOT_NAMES.filter(n => !S.pl.some(p => p.name === n)), r = e.r >>> 0;
+      if (!BOTS.includes(e.v) || !names.length || players(S).length >= roomMax(S)) break;
+      S.bn = (S.bn || 0) + 1;
+      const p = { id: 'bot-' + S.bn, bot: e.v, on: true, nick: 'bot', name: names[r % names.length], pts: 0, hit: 0, miss: 0, rdy: true };
+      p.col = freeCol(S, (r >>> 3) % COLS, p.id);
+      S.pl.push(p);
+      fx.push({ k: 'join', id: p.id });
       break;
     }
     case 'cfg': {
@@ -175,7 +189,7 @@ function apply(S, e, id, nick, time) {
       const w = cleanWord(e.w), stump = S.cfg.mode === 'stump';
       if (!isHost || !['lobby', 'end'].includes(S.phase) || (!stump && !w) || !canStart(S)) break;
       S.pl = online(S);
-      for (const p of S.pl) { p.pts = p.hit = p.miss = 0; p.rdy = false; }
+      for (const p of S.pl) { p.pts = p.hit = p.miss = 0; p.rdy = !!p.bot; }
       const ids = players(S).map(p => p.id), laps = ids.length === 2 ? 3 : ids.length === 3 ? 2 : 1;
       S.q = stump ? Array(laps).fill(ids).flat() : [];
       S.total = stump ? S.q.length : S.cfg.rounds || S.cfg.own.length || 5;
@@ -232,23 +246,22 @@ function apply(S, e, id, nick, time) {
     case 'lobby':
       if (!isHost || S.phase === 'lobby') break;
       S.phase = 'lobby'; S.pl = online(S); S.b = {}; S.w = ''; S.by = null;
-      for (const p of S.pl) p.rdy = false;
+      for (const p of S.pl) p.rdy = !!p.bot;
       break;
     case 'kick': {
       const p = player(S, e.id);
       if (!isHost || !p || p === me) break;
       S.pl = S.pl.filter(x => x !== p);
-      S.ban.push(p.id);
       delete S.b[p.id];
-      post(S, `${p.name} was kicked`);
-      fx.push({ k: 'kicked', id: p.id });
+      if (p.bot) fx.push({ k: 'left', n: p.name });
+      else { S.ban.push(p.id); post(S, `${p.name} was kicked`); fx.push({ k: 'kicked', id: p.id }); }
       if (S.phase === 'pick' && S.by === p.id) S.dl = time;
       maybeFinish(S, time, fx);
       break;
     }
     case 'host': {
       const p = player(S, e.id);
-      if (!isHost || !p?.on || p === me) break;
+      if (!isHost || !p?.on || p.bot || p === me) break;
       S.host = p.id;
       if (S.tv !== p.id) S.tv = null;
       post(S, `${p.name} is the host now`);

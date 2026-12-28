@@ -151,7 +151,7 @@ const Net = {
     this.role = 'host'; this.trying = this.up = null;
     this.S ||= newState();
     this.S.chat ||= []; this.S.cn ||= 0; this.S.ban ||= []; this.S.used ||= []; this.S.cfg.own ||= []; this.S.cfg.pick ||= 'random';
-    if (alone) for (const p of [...this.S.pl]) if (p.on && p.id !== this.pid) apply(this.S, { t: 'leave' }, p.id, p.nick, now);
+    if (alone) for (const p of people(this.S)) if (p.id !== this.pid) apply(this.S, { t: 'leave' }, p.id, p.nick, now);
     // clocks differ a bit, keep the round ending when it was going to
     const slip = Date.now() - now;
     if (this.S.dl) { this.S.dl += slip; this.S.st += slip; }
@@ -161,7 +161,7 @@ const Net = {
     this.onstatus('in'); this.onchange([]);
     this.claims = 0; this.claim();
     // anyone who never made it over is gone
-    this.later(15000, () => { if (this.role === 'host') for (const p of [...this.S.pl]) if (p.on && p.id !== this.pid && !this.conns.has(p.id)) this.take({ t: 'leave' }, p.id, p.nick); });
+    this.later(15000, () => { if (this.role === 'host') for (const p of people(this.S)) if (p.id !== this.pid && !this.conns.has(p.id)) this.take({ t: 'leave' }, p.id, p.nick); });
   },
   /* the room link points at this address, so the host has to hold it.
      it's also the quickest way in: if it's free the room is empty and yours,
@@ -193,7 +193,7 @@ const Net = {
     c.on('open', () => c.send({ who: 1 }));
     c.on('data', d => {
       if (run !== this.run || this.role !== 'host' || !d?.here) return;
-      if (d.here < online(this.S).length) c.send({ yield: 1 });
+      if (d.here < people(this.S).length) c.send({ yield: 1 });
       else { this.shout({ home: 1 }); setTimeout(() => { if (run === this.run) this.stepDown(this.base()); }, 200); }
     });
     setTimeout(() => c.close(), 6000);
@@ -212,7 +212,7 @@ const Net = {
     let p = null, n = 0, t = 0;
     c.on('data', d => {
       if (run !== this.run || !d || typeof d !== 'object') return;
-      if (d.who) { if (this.role === 'host') c.send({ here: online(this.S).length }); return; }
+      if (d.who) { if (this.role === 'host') c.send({ here: people(this.S).length }); return; }
       if (d.yield && !p) { if (this.role === 'host' && !this.conns.size) this.stepDown(c.peer); return; }
       if (d.hi && !p) {
         if (this.role !== 'host') return c.send({ no: 1 });
@@ -267,6 +267,33 @@ const Net = {
     return true;
   },
 
+  /* the bots' turn. whoever is host plays for them, so they keep going when the host changes */
+  bots() {
+    const S = this.S, all = S.pl.filter(p => p.bot), now = Date.now(), round = S.phase + S.n + '/' + S.st;
+    if (!all.length || !['pick', 'play'].includes(S.phase)) return;
+    if (this.botRound !== round) { this.botRound = round; this.botDue = new Map(); }
+    const ready = (id, ms) => {
+      if (!this.botDue.has(id)) this.botDue.set(id, now + ms);
+      return now >= this.botDue.get(id) && this.botDue.delete(id);
+    };
+    if (S.phase === 'pick') {
+      const p = player(S, S.by);
+      if (p?.bot && ready(p.id, 1500 + Math.random() * 2000)) this.take({ t: 'word', n: S.n, w: randomWord() }, p.id, p.nick);
+      return;
+    }
+    if (now < S.st) return;
+    // no need to take their time once every person is done. sharing lives, they hang back a bit
+    const team = S.cfg.mode === 'team', slow = team ? 1.5 * all.length : guessers(S).some(p => !p.bot && S.b[p.id] && !S.b[p.id].d) ? 1 : .35;
+    for (const p of all) {
+      const b = boardOf(S, p.id);
+      if (S.phase !== 'play' || !b || b.d || S.by === p.id) continue;
+      if (team && S.last?.id === p.id && now - S.last.t < TEAM_WAIT && guessers(S).length > 1) continue;
+      if (!ready(p.id, botWait(p.bot) * slow)) continue;
+      const shown = [...S.w].map(c => /[a-z]/.test(c) && !b.g.includes(c) ? '_' : c).join('');
+      this.take({ t: 'g', n: S.n, l: botLetter(p.bot, shown, b.g, S.cfg.list === 'own' ? S.cfg.own : undefined) }, p.id, p.nick);
+    }
+  },
+
   tick() {
     const now = Date.now(), S = this.S;
     if (now - (this.beat || 0) > 2000) {
@@ -277,6 +304,7 @@ const Net = {
     if (this.role === 'guest' && now - this.heard > 9000) return this.lost(true);
     if (this.role !== 'host') return;
     for (const p of [...this.conns.values()]) if (now - p.heard > 12000) this.gone(p);
+    this.bots();
     if (!['pick', 'play', 'reveal'].includes(S.phase) || now < S.dl) return;
     if (S.phase === 'play') return this.send({ t: 'time', n: S.n });
     const w = nextWord(S);

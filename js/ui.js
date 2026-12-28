@@ -213,6 +213,22 @@ function mark() {
   s.innerHTML = '<path pathLength="1" d="M8 38h28M14 38V8h18v8" stroke="#5ee0b8"/><circle pathLength="1" cx="32" cy="22" r="6" stroke="#f2ead9"/>';
   return s;
 }
+/* a menu you can move around with arrows, j/k or the letters. rows are [text, key, what it does] */
+function makeList(items) {
+  const box = el('div', { class: 'list' });
+  items.forEach(([t, k, go], i) => box.append(el('button', { 'data-key': k, onclick(e) { go(e.currentTarget); } }, t, el('span', { 'aria-hidden': 'true' }, k))));
+  const pick = i => {
+    const rows = box.rows();
+    at = (i + rows.length) % rows.length;
+    rows.forEach((b, k) => b.toggleAttribute('data-at', k === at));
+    box.style.setProperty('--at', rows[at].offsetTop + rows[at].offsetHeight / 2 - 12 + 'px');
+  };
+  box.rows = () => [...box.querySelectorAll('button')];
+  box.pick = pick;
+  box.onmouseover = box.onfocusin = e => { const b = e.target.closest('button'); if (b) pick(box.rows().indexOf(b)); };
+  box.addEventListener('focusin', box.onfocusin);
+  return box;
+}
 function showMenu() {
   show('menu', () => {
     const h = el('h1', { 'aria-label': 'hangman party' }, el('span', { 'aria-hidden': 'true' }, [...'hangman party'].map(c => c === 'a' ? el('i', {}, el('b', {}, 'a')) : c)));
@@ -221,25 +237,14 @@ function showMenu() {
       ['make a room', 'm', () => showWho()],
       ['join a room', 'r', () => showCode()],
       [dayDone() ? 'word of the day, done' : 'word of the day', 'd', () => playSolo(today())],
-      ['play alone', 'a', () => playSolo()],
+      ['play alone', 'a', showSolo],
       ['stats', 's', showStats],
       [Sound.on ? 'sound on' : 'sound off', 'o', b => { $('#mute').click(); b.firstChild.textContent = Sound.on ? 'sound on' : 'sound off'; }]
     ];
-    const box = el('div', { class: 'list' });
-    items.forEach(([t, k, go], i) => box.append(el('button', { 'data-key': k, onclick(e) { go(e.currentTarget); } }, t, el('span', { 'aria-hidden': 'true' }, k))));
-    const pick = i => {
-      const rows = box.rows();
-      at = (i + rows.length) % rows.length;
-      rows.forEach((b, k) => b.toggleAttribute('data-at', k === at));
-      box.style.setProperty('--at', rows[at].offsetTop + rows[at].offsetHeight / 2 - 12 + 'px');
-    };
-    box.rows = () => [...box.querySelectorAll('button')];
-    box.pick = pick;
-    box.onmouseover = box.onfocusin = e => { const b = e.target.closest('button'); if (b) pick(box.rows().indexOf(b)); };
-    box.addEventListener('focusin', box.onfocusin);
+    const box = makeList(items);
     fillRooms(box);
     at = Math.min(at, items.length - 1);
-    setTimeout(() => pick(at));
+    setTimeout(() => box.pick(at));
     const dead = store.get('stats', {}).hanged || 0;
     const by = el('p', { class: 'by' }, 'made by ', el('a', { href: 'https://vihar.cc', target: '_blank', rel: 'noopener' }, 'vihar modugula'));
     const foot = el('p', { class: 'foot note', role: 'status' }, status || (dead ? `you've died ${dead === 1 ? 'once' : dead + ' times'}` : ''));
@@ -260,7 +265,7 @@ function boardTick() {
   if (typeof Peer === 'undefined') return;
   const S = Net.S;
   if (mode === 'out') Board.set('look');
-  else if (Net.role === 'host' && S?.pub) Board.set('host', { code: Net.code, name: roomName(S), n: players(S).filter(p => p.on).length, max: roomMax(S), on: S.phase !== 'lobby' });
+  else if (Net.role === 'host' && S?.pub) Board.set('host', { code: Net.code, name: roomName(S), n: players(S).filter(p => p.on && !p.bot).length, max: roomMax(S), on: S.phase !== 'lobby' });
   else Board.set(null);
 }
 
@@ -269,7 +274,7 @@ addEventListener('keydown', e => {
   if (menu.hidden || $('#box').open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape' && screen !== 'menu') return back();
   const box = $('.list');
-  if (screen !== 'menu' || !box) return;
+  if (!box) return;
   const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key];
   if (step) { e.preventDefault(); box.pick(at + step); box.rows()[at].focus({ preventScroll: true }); }
   else if (e.key === 'Enter' && !e.target.matches('button, a')) { e.preventDefault(); box.rows()[at].click(); }
@@ -539,7 +544,7 @@ function finale(S) {
   const all = players(S), top = Math.max(...all.map(p => p.pts)), won = S.cfg.mode === 'team' ? S.saved > S.total / 2 : player(S, Net.pid).pts === top && top > 0;
   const s = store.get('stats', {});
   s.games = (s.games || 0) + 1;
-  if (won && all.length > 1) s.wins = (s.wins || 0) + 1;
+  if (won && all.some(p => !p.bot && p.id !== Net.pid)) s.wins = (s.wins || 0) + 1;
   store.set('stats', s);
   if (won || all.length > 1) confetti();
   won ? Sound.win() : Sound.solved();
@@ -590,8 +595,8 @@ function drawBoss(S) {
     el('p', { class: 'note' }, idle ? `the board is for a tv or class computer. it doesn't play, and up to ${CLASS_MAX} people can join` : 'you can change this one after the game'),
     others.length ? el('div', { class: 'boss' }, others.map(p => el('div', { style: '--c:' + COL[p.col] },
       el('b', {}, p.name),
-      p.on && el('button', { class: 'link', 'aria-label': `Make ${p.name} host`, onclick() { act({ t: 'host', id: p.id }); box.close(); } }, 'make host'),
-      el('button', { class: 'link', 'aria-label': `Kick ${p.name}`, onclick(e) {   // ask once, they can't come back
+      p.on && !p.bot && el('button', { class: 'link', 'aria-label': `Make ${p.name} host`, onclick() { act({ t: 'host', id: p.id }); box.close(); } }, 'make host'),
+      p.bot ? el('button', { class: 'link', 'aria-label': `Remove ${p.name}`, onclick() { act({ t: 'kick', id: p.id }); } }, 'remove') : el('button', { class: 'link', 'aria-label': `Kick ${p.name}`, onclick(e) {   // ask once, they can't come back
         const b = e.currentTarget;
         if (b.dataset.sure) return act({ t: 'kick', id: p.id });
         b.dataset.sure = 1; setText(b, 'sure?'); b.setAttribute('aria-label', `Really kick ${p.name}?`);
@@ -640,14 +645,14 @@ function render() {
   if ($('#box .who') && !canChange()) $('#box').close();
   document.body.classList.toggle('tv', onBoard());
   document.body.dataset.look = S.phase === 'lobby' ? 'lobby' : S.phase === 'end' ? 'end' : 'game';
-  people(S);
+  drawRoom(S);
   ({ lobby: lobbyView, pick: pickView, play: playView, reveal: playView, end: endView })[S.phase](S);
   topStrip(S);
   drawChat(S);
   drawTyping();
 }
 
-function people(S) {
+function drawRoom(S) {
   const out = [], team = S.cfg.mode === 'team', letterCount = letters(S.w).length;
   const all = players(S), ranked = [...all].sort((a, b) => b.pts - a.pts), best = ranked[0]?.pts;
   // a whole class only fits on the board, everyone else sees themselves and the top few
@@ -659,7 +664,7 @@ function people(S) {
   for (const p of S.phase === 'end' && !team ? ranked.filter(p => shown.includes(p)) : shown) {
     const b = team ? null : S.b[p.id], v = { id: p.id, name: p.name, col: p.col, off: !p.on, host: p.id === S.host && !S.solo };
     const stand = (up, face = up ? 'happy' : 'ok') => ({ stand: true, up, face });
-    if (S.phase === 'lobby') { v.pose = stand(p.rdy || p.id === S.host); v.sub = p.id === S.host ? 'host' : p.rdy ? 'ready' : shown.length > 5 ? '' : 'not ready'; }
+    if (S.phase === 'lobby') { v.pose = stand(p.rdy || p.id === S.host); v.sub = p.id === S.host ? 'host' : p.bot ? p.bot + (shown.length > 4 ? '' : ' bot') : p.rdy ? 'ready' : shown.length > 5 ? '' : 'not ready'; }
     else if (S.phase === 'end') {
       const place = ranked.filter(x => x.pts > p.pts).length, won = team ? S.saved > S.total / 2 : p.pts === best && best > 0;
       v.pose = stand(won, won ? 'happy' : place === ranked.length - 1 && ranked.length > 1 && !team ? 'worry' : 'ok');
@@ -670,7 +675,7 @@ function people(S) {
       const seen = p.id === Net.pid && S.phase === 'play' ? b.g + [...waiting.keys()].join('') : b.g;
       v.pose = b.d === 1 ? stand(true) : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' };
       if (S.phase === 'play' && !b.d) v.sub = `${letters(S.w).filter(l => seen.includes(l)).length}/${letterCount}`;
-      else if (S.solo) v.sub = b.d === 1 ? 'got it' : 'dead';
+      else if (S.solo) v.sub = b.d === 1 ? 'got it' : b.d === 2 ? 'dead' : 'too slow';
       else v.sub = S.phase === 'reveal' ? (b.got ? '+' + b.got : S.cfg.mode !== 'race' ? '+0' : b.d === 2 ? 'dead' : 'too slow') : b.d === 1 ? 'got it' : 'dead';
     } else {
       const setter = p.id === S.by, saved = team && S.b['*']?.d === 1;
@@ -689,7 +694,7 @@ function people(S) {
 
 function topStrip(S) {
   const playing = ['pick', 'play', 'reveal'].includes(S.phase), info = $('#info');
-  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : S.solo ? (S.solo.day ? 'word of the day' : 'playing alone') : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}` : '');
+  setText(info, netState === 'moving' ? 'switching host...' : netState !== 'in' ? 'reconnecting...' : S.solo ? (S.solo.day ? 'word of the day' : soloBot(S) ? `you vs ${soloBot(S).name}` : 'playing alone') : playing ? `${onBoard() ? `join with ${Net.code}, ` : ''}${innerWidth < 480 ? '' : 'word '}${S.n} of ${S.total}${players(S).length > ROOM_MAX && innerWidth > 480 ? `, ${players(S).filter(p => p.on).length} playing` : ''}` : '');
   $('#boss').hidden = S.host !== Net.pid || !!S.solo;
   drawBoss(S);
   const left = Math.ceil((S.dl - Net.now()) / 1000), clock = $('#clock'), show = ['pick', 'play'].includes(S.phase) && Net.now() >= S.st && !S.solo;
@@ -749,6 +754,7 @@ function lobbyView(S) {
         el('div', { class: 'set', id: 'picks' }, el('span', { class: 'lab' }, 'next word'), pickOne('Next word', 'pick', Object.entries(PICK_TEXT).map(([k, t]) => [k, host && k === 'host' ? 'i pick' : t]))),
         el('div', { class: 'set', id: 'rounds' }, el('span', { class: 'lab' }, 'rounds'), pickOne('Rounds', 'rounds', [...ROUNDS.map(n => [n, String(n)]), [0, 'all']])),
         el('div', { class: 'set' }, el('span', { class: 'lab' }, 'seconds'), pickOne('Seconds', 'secs', SECS.map(n => [n, String(n)]))),
+        host && el('div', { class: 'set', id: 'bots' }, el('span', { class: 'lab' }, 'add a bot'), el('div', { class: 'opts' }, BOTS.map(v => el('button', { class: 'opt', 'data-bot': v, 'aria-label': `Add ${v} bot`, onclick: () => act({ t: 'bot', v, r: Math.random() * 2 ** 31 | 0 }) }, v)), el('button', { class: 'opt', id: 'nobots', onclick: () => act({ t: 'bot' }) }, 'remove all'))),
         el('div', { class: 'go' }, el('button', { class: 'btn', id: 'go', onclick() {
           if (host) begin(); else act({ t: 'rdy', v: !player(Net.S, Net.pid).rdy });
         } }), el('span', { class: 'note', id: 'why' }))));
@@ -763,6 +769,9 @@ function lobbyView(S) {
     panel.querySelector('[data-v=order]').hidden = panel.querySelector('[data-k=rounds][data-v="0"]').hidden = !own;
     setText(panel.querySelector('[data-v=own]'), own ? `own words (${S.cfg.own.length})` : 'own words');
     if (host) {
+      const bots = S.pl.filter(p => p.bot).length, full = players(S).length >= roomMax(S) || bots >= BOT_NAMES.length;
+      panel.querySelectorAll('[data-bot]').forEach(b => { b.disabled = full; });
+      $('#nobots').hidden = !bots;
       setText(go, 'start'); go.disabled = !canStart(S);
       setText($('#why'), !canStart(S) ? (onBoard() && !stump ? 'waiting for people to join' : 'need 2 people for this one') : !others.length ? "just you so far" : slow.length > 3 ? `${slow.length} people aren't ready` : slow.length ? `${list(slow.map(p => p.name))} ${slow.length > 1 ? "aren't" : "isn't"} ready` : "everyone's ready");
     } else {
@@ -854,7 +863,7 @@ function playView(S) {
   });
 }
 function sayLine(S, b, setter, over) {
-  if (over && S.solo) return soloLine(b);
+  if (over && S.solo) return soloLine(S, b);
   if (over) {
     const s = Math.max(1, Math.ceil((S.dl - Net.now()) / 1000));
     if (S.cfg.mode === 'race') {
