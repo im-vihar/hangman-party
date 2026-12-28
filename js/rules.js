@@ -2,7 +2,7 @@
    everyone gets the same messages in the same order, so everyone runs this
    and lands on the same game. nothing in here touches the page or the clock. */
 const LIVES = 6, ROOM_MAX = 8, CLASS_MAX = 30, COLS = 8, OWN_MAX = 100;
-const PICK_MS = 45000, REVEAL_MS = 6500, RACE_REVEAL_MS = 4000, TEAM_WAIT = 5000;
+const PICK_MS = 45000, REVEAL_MS = 6500, RACE_REVEAL_MS = 4000, TEAM_WAIT = 5000, LAST_MS = 5000, LAST_MAX = 40;
 const MODES = ['race', 'team', 'stump'], ROUNDS = [3, 5, 8], SECS = [45, 75, 120], PICKS = ['random', 'order', 'host'];
 
 const newState = () => ({
@@ -10,7 +10,7 @@ const newState = () => ({
   pl: [], n: 0, total: 0, q: [], w: '', hint: '', by: null, auto: false,
   st: 0, dl: 0, b: {}, last: null, saved: 0, setGot: 0,
   chat: [], cn: 0, ban: [], pub: false, name: '', used: [],
-  tv: null, quiet: false, censor: false   // tv is whoever's screen is just the board
+  said: {}, tv: null, quiet: false, censor: false   // tv is whoever's screen is just the board
 });
 
 const online = S => S.pl.filter(p => p.on);
@@ -24,6 +24,11 @@ const canStart = S => { const n = online(S).filter(p => p.id !== S.tv).length; r
 const player = (S, id) => S.pl.find(p => p.id === id);
 const boardOf = (S, id) => S.cfg.mode === 'team' ? S.b['*'] : S.b[id];
 const letters = w => [...new Set(w.replace(/[^a-z]/g, ''))];
+/* you just died, so you get a few seconds for last words. sharing lives, it's whoever got the guy killed */
+const canTalk = (S, id, time) => {
+  const b = boardOf(S, id);
+  return !S.quiet && ['play', 'reveal'].includes(S.phase) && b?.d === 2 && !b.w && (S.cfg.mode !== 'team' || S.last?.id === id) && time < b.t + LAST_MS;
+};
 const solvedBy = (w, g) => letters(w).every(l => g.includes(l));
 
 function cleanWord(w) {
@@ -69,6 +74,8 @@ function maybeFinish(S, time, fx) {
 }
 function finish(S, time, fx) {
   S.phase = 'reveal'; S.dl = time + (S.cfg.mode === 'race' ? RACE_REVEAL_MS : REVEAL_MS);
+  // don't cut off someone who's still typing their last words
+  for (const p of people(S)) if (canTalk(S, p.id, time)) S.dl = Math.max(S.dl, boardOf(S, p.id).t + LAST_MS + 500);
   if (S.cfg.mode === 'team') { if (S.b['*'].d === 1) S.saved++; }
   else {
     let wrong = 0, solved = 0;
@@ -193,7 +200,7 @@ function apply(S, e, id, nick, time) {
       const ids = players(S).map(p => p.id), laps = ids.length === 2 ? 3 : ids.length === 3 ? 2 : 1;
       S.q = stump ? Array(laps).fill(ids).flat() : [];
       S.total = stump ? S.q.length : S.cfg.rounds || S.cfg.own.length || 5;
-      S.n = 1; S.saved = 0; S.used = [];
+      S.n = 1; S.saved = 0; S.used = []; S.said = {};
       beginRound(S, w, e.c, time);
       fx.push({ k: 'round' });
       break;
@@ -224,7 +231,7 @@ function apply(S, e, id, nick, time) {
         b.d = 1; b.p = Object.values(S.b).filter(x => x.d === 1).length;
         fx.push({ k: 'solved', id });
         if (S.cfg.mode === 'race') { finish(S, time, fx); break; }   // first one there takes it
-      } else if (b.x >= LIVES) { b.d = 2; fx.push({ k: 'hanged', id }); }
+      } else if (b.x >= LIVES) { b.d = 2; b.t = time; fx.push({ k: 'hanged', id }); }
       maybeFinish(S, time, fx);
       break;
     }
@@ -245,14 +252,14 @@ function apply(S, e, id, nick, time) {
     }
     case 'lobby':
       if (!isHost || S.phase === 'lobby') break;
-      S.phase = 'lobby'; S.pl = online(S); S.b = {}; S.w = ''; S.by = null;
+      S.phase = 'lobby'; S.pl = online(S); S.b = {}; S.w = ''; S.by = null; S.said = {};
       for (const p of S.pl) p.rdy = !!p.bot;
       break;
     case 'kick': {
       const p = player(S, e.id);
       if (!isHost || !p || p === me) break;
       S.pl = S.pl.filter(x => x !== p);
-      delete S.b[p.id];
+      delete S.b[p.id]; delete S.said[p.id];
       if (p.bot) fx.push({ k: 'left', n: p.name });
       else { S.ban.push(p.id); post(S, `${p.name} was kicked`); fx.push({ k: 'kicked', id: p.id }); }
       if (S.phase === 'pick' && S.by === p.id) S.dl = time;
@@ -272,6 +279,15 @@ function apply(S, e, id, nick, time) {
       if (S.phase === 'play') finish(S, time, fx);
       else if (S.phase === 'pick' || S.phase === 'reveal') S.dl = time;
       break;
+    case 'last': {   // stays over them until they die again or the game's over
+      const x = cleanText(e.x, LAST_MAX);
+      if (!me || !x || e.n !== S.n || !canTalk(S, id, time - 1000)) break;
+      boardOf(S, id).w = 1;
+      S.said[S.cfg.mode === 'team' ? '*' : id] = x;
+      post(S, `${me.name}'s last words: ${x}`);
+      fx.push({ k: 'last', id, x });
+      break;
+    }
     case 'typing':   // only for show, nothing to remember
       if (me && !S.quiet) fx.push({ k: 'typing', id, on: !!e.on });
       break;

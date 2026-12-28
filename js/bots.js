@@ -7,6 +7,7 @@
    when it doesn't think it just says a common letter. hard always thinks. */
 const BOTS = ['easy', 'normal', 'hard'];
 const BOT_NAMES = ['gerald', 'toast', 'kevin', 'beans', 'noodle', 'moss', 'pickles', 'doug'];
+const BOT_LAST = ['ow', 'i was so close', 'bruh', 'what even is that word', 'my neck', 'rematch', 'i blame the letter e', 'tell doug i said hi'];
 const BOT_BRAIN = {   // how often it thinks, and how long it takes between letters
   easy: { think: .45, wait: [2600, 5200] },
   normal: { think: .75, wait: [2100, 4300] },

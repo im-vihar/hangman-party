@@ -77,13 +77,14 @@ function figure() {
     <path class="ln part" pathLength="1" d="M50 96Q52.5 121 49 146"/>
     <path class="ln part" pathLength="1" d="M49 146Q43 163 31 177"/>
     <path class="ln part" pathLength="1" d="M49 146Q55 164 69 176"/>
-    <path class="ln part" pathLength="1" d="M52 56C64 56 71 65 70 77 69 89 60 97 49 96 37 95 29 86 30 75 31 63 41 55 55 58"/>
+    <g class="head"><path class="ln part" pathLength="1" d="M52 56C64 56 71 65 70 77 69 89 60 97 49 96 37 95 29 86 30 75 31 63 41 55 55 58"/>
     <g class="face f-ok"><circle class="eye" cx="43" cy="74" r="2.8"/><circle class="eye" cx="57" cy="74" r="2.8"/></g>
     <g class="face f-happy"><circle class="eye" cx="43" cy="72" r="2.8"/><circle class="eye" cx="57" cy="72" r="2.8"/><path class="thin" d="M42 80q8 9 16 0"/></g>
     <g class="face f-worry"><circle class="eye" cx="43" cy="72" r="2.8"/><circle class="eye" cx="57" cy="72" r="2.8"/><path class="thin" d="M44 85q6-6 12 0"/></g>
-    <g class="face f-dead"><path class="thin" d="m39 69 7 7m0-7-7 7m15-7 7 7m0-7-7 7M45 86h10"/></g></g>`;
+    <g class="face f-dead"><path class="thin" d="m39 69 7 7m0-7-7 7m15-7 7 7m0-7-7 7M45 86h10"/></g></g></g><path class="grab"/>`;
   const p = s.querySelectorAll('.part');
   s.parts = [p[5], p[2], p[0], p[1], p[3], p[4]];   // head, body, arms, legs
+  s.bits = [s.querySelector('.rope'), s.querySelector('.head'), s.querySelector('.grab')];
   return s;
 }
 function pose(f, { x = LIVES, stand = false, up = false, face = 'ok' }) {
@@ -91,10 +92,10 @@ function pose(f, { x = LIVES, stand = false, up = false, face = 'ok' }) {
   f.classList.toggle('stand', stand);
   f.classList.toggle('up', up);
   f.classList.toggle('dead', !stand && x >= LIVES);
+  hang(f, !stand);
   const now = x > 0 ? face : 'none';
   if (f.dataset.face !== now) f.dataset.face = now;
 }
-const kick = (f, c) => { f.classList.remove(c); f.getBoundingClientRect(); f.classList.add(c); f.addEventListener('animationend', () => f.classList.remove(c), { once: true }); };
 
 function crownIcon(label) {
   const s = document.createElementNS(NS, 'svg');
@@ -107,8 +108,8 @@ const slots = new Map();
 function slotFor(id) {
   let s = slots.get(id);
   if (!s) {
-    const fig = figure(), label = el('span'), name = el('div', { class: 'name' }, label), sub = el('div', { class: 'sub' }), step = el('div', { class: 'step' });
-    s = { el: el('div', { class: 'slot', onclick: id === Net.pid && openMe }, fig, step, el('div', { class: 'tag' }, name, sub)), fig, name, label, sub, step };
+    const fig = figure(), label = el('span'), name = el('div', { class: 'name' }, label), sub = el('div', { class: 'sub' }), said = el('div', { class: 'said', hidden: true }), step = el('div', { class: 'step' });
+    s = { el: el('div', { class: 'slot', onclick: id === Net.pid && openMe }, fig, said, step, el('div', { class: 'tag' }, name, sub)), fig, name, label, sub, said, step };
     slots.set(id, s);
   }
   return s;
@@ -130,6 +131,8 @@ function drawPeople(people) {
     if (p.host && !crown) s.name.prepend(crownIcon('host')); else if (!p.host && crown) crown.remove();
     setText(s.sub, p.sub || '');
     pose(s.fig, p.pose);
+    setText(s.said, p.said || ''); s.said.hidden = !p.said;
+    if (p.said) headUp(s);
   });
   box.classList.toggle('crowd', people.length > 5);
   document.body.classList.toggle('many', people.length > 9);
@@ -504,7 +507,7 @@ Net.onchange = fx => {
     if (f.k === 'hit' || f.k === 'miss') {
       if (mineToo) { waiting.delete(f.l); Sound[f.k](); if (f.k === 'miss') navigator.vibrate?.(40); tally(f); }
       else if (team) Sound[f.k]();
-      if (f.k === 'miss') { const s = slots.get(team ? '*' : f.id); if (s) kick(s.fig, 'hit'); }
+      if (f.k === 'miss') { const s = slots.get(team ? '*' : f.id); if (s) jolt(s.fig); }
       if (team && !mineToo) flash(f.k === 'hit' ? `${who} found ${f.l}` : `${who} tried ${f.l}, nope`);
     }
     if (f.k === 'solved' || f.k === 'hanged') {
@@ -517,7 +520,8 @@ Net.onchange = fx => {
       say(`${mineToo ? '' : who + ' tried '}${f.l}, ${f.k === 'hit' ? 'right' : `wrong, ${n} left`}`);
     }
     if (f.k === 'solved' || f.k === 'hanged') say(f.k === 'solved' ? `${team ? 'saved' : who + ' got it'}` : `${team ? 'hanged' : who + (mineToo ? ' are' : ' is') + ' hanged'}`);
-    if (f.k === 'round') { waiting.clear(); flashEnd = 0; }
+    if (f.k === 'round') { lastDone = ''; waiting.clear(); flashEnd = 0; }
+    if (f.k === 'last') { document.querySelectorAll('.bubble').forEach(b => b.remove()); say(`${who === 'you' ? 'your' : who + "'s"} last words: ${f.x}`); if (!mineToo) Sound.tick(); }
     if (f.k === 'typing' && !mineToo) f.on ? typers.set(f.id, Date.now()) : typers.delete(f.id);
     if (f.k === 'chat') {
       typers.delete(f.id);
@@ -682,6 +686,7 @@ function drawRoom(S) {
       v.pose = stand(saved || (setter && S.phase === 'play'), team && S.b['*']?.d === 2 ? 'worry' : saved || setter ? 'happy' : 'ok');
       v.sub = setter ? (S.phase === 'reveal' && S.cfg.mode === 'stump' ? (S.setGot ? '+' + S.setGot : '+0') : 'picked it') : team ? `${p.hit} right` : '';
     }
+    v.said = S.said[p.id];
     out.push(v);
   }
   if (team && S.b['*'] && S.phase !== 'end') {
@@ -689,6 +694,8 @@ function drawRoom(S) {
     out.splice(Math.ceil(out.length / 2), 0, { id: '*', name: 'this guy', col: 0, sub: b.d === 1 ? 'saved' : b.d === 2 || S.phase === 'reveal' ? 'dead' : many(LIVES - b.x, 'life').replace('lifes', 'lives'),
       pose: b.d === 1 ? { stand: true, up: true, face: 'happy' } : { x: b.x, face: b.d === 2 ? 'dead' : b.x >= 4 ? 'worry' : 'ok' } });
   }
+  const tidy = S.censor ? bleep : t => t;
+  for (const v of out) { v.said ||= S.said[v.id]; if (v.said) v.said = tidy(v.said); }
   drawPeople(out);
 }
 
@@ -804,6 +811,23 @@ function pickView(S) {
   });
 }
 
+/* last words. what you've typed goes in by itself when the time's up */
+let lastDone = '';
+function lastForm(S) {
+  const x = el('input', { class: 'field', maxlength: LAST_MAX, placeholder: 'any last words?', 'aria-label': 'Your last words', autocomplete: 'off', enterkeyhint: 'send' });
+  const form = el('form', { id: 'last', 'data-n': S.n, onsubmit(e) { e.preventDefault(); if (x.value.trim()) form.done(); } }, x, el('button', { class: 'btn' }, 'say it'));
+  form.done = () => { lastDone = form.dataset.n; form.remove(); if (x.value.trim()) act({ t: 'last', n: +form.dataset.n, x: x.value }); };   // gone first, the host hears itself straight away
+  form.style.setProperty('--left', Math.max(0, boardOf(S, Net.pid).t + LAST_MS - Net.now()) + 'ms');
+  // wait a moment, or the letter you just pressed ends up in here
+  setTimeout(() => { if (!document.activeElement?.matches('input') && !$('#box').open) x.focus({ preventScroll: true }); });
+  return form;
+}
+function drawLast(S) {
+  const form = $('#last'), left = (boardOf(S, Net.pid)?.t || 0) + LAST_MS - Net.now();
+  if (form) { if (left < 300 || !canTalk(S, Net.pid, Net.now())) form.done(); }
+  else if (left > 1000 && lastDone !== String(S.n) && canTalk(S, Net.pid, Net.now())) $('#says').before(lastForm(S));
+}
+
 function sayRow() {
   let last = 0;
   if (Net.S.quiet) return el('div', { class: 'says' });
@@ -858,7 +882,7 @@ function playView(S) {
       k.setAttribute('aria-label', l + (used ? S.w.includes(l) ? ', right' : ', wrong' : ''));
     }
     keys.hidden = done;
-    if (!S.solo) $('#says').hidden = !done || S.quiet;
+    if (!S.solo) { drawLast(S); $('#says').hidden = !done || S.quiet || !!$('#last'); }
     else if (over && !$('#after').firstChild) $('#after').append(soloNext(S));
   });
 }

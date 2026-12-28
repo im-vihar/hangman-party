@@ -150,7 +150,7 @@ const Net = {
     const now = this.now();
     this.role = 'host'; this.trying = this.up = null;
     this.S ||= newState();
-    this.S.chat ||= []; this.S.cn ||= 0; this.S.ban ||= []; this.S.used ||= []; this.S.cfg.own ||= []; this.S.cfg.pick ||= 'random';
+    this.S.chat ||= []; this.S.cn ||= 0; this.S.ban ||= []; this.S.used ||= []; this.S.said ||= {}; this.S.cfg.own ||= []; this.S.cfg.pick ||= 'random';
     if (alone) for (const p of people(this.S)) if (p.id !== this.pid) apply(this.S, { t: 'leave' }, p.id, p.nick, now);
     // clocks differ a bit, keep the round ending when it was going to
     const slip = Date.now() - now;
@@ -270,12 +270,14 @@ const Net = {
   /* the bots' turn. whoever is host plays for them, so they keep going when the host changes */
   bots() {
     const S = this.S, all = S.pl.filter(p => p.bot), now = Date.now(), round = S.phase + S.n + '/' + S.st;
-    if (!all.length || !['pick', 'play'].includes(S.phase)) return;
+    if (!all.length || !['pick', 'play', 'reveal'].includes(S.phase)) return;
     if (this.botRound !== round) { this.botRound = round; this.botDue = new Map(); }
     const ready = (id, ms) => {
       if (!this.botDue.has(id)) this.botDue.set(id, now + ms);
       return now >= this.botDue.get(id) && this.botDue.delete(id);
     };
+    for (const p of all) if (canTalk(S, p.id, now) && ready('last' + p.id, 1000 + Math.random() * 1500)) this.take({ t: 'last', n: S.n, x: BOT_LAST[Math.random() * BOT_LAST.length | 0] }, p.id, p.nick);
+    if (S.phase === 'reveal') return;
     if (S.phase === 'pick') {
       const p = player(S, S.by);
       if (p?.bot && ready(p.id, 1500 + Math.random() * 2000)) this.take({ t: 'word', n: S.n, w: randomWord() }, p.id, p.nick);
@@ -445,6 +447,7 @@ function scrub(S, m, id) {
   }
   if (!S.censor) return m;
   if ((m.t === 'hi' || m.t === 'me') && rude(m.name)) return { ...m, name: spareName(S, id) };
+  if (m.t === 'last') return { ...m, x: bleep(cleanText(m.x, LAST_MAX)) };
   if (m.t === 'chat') return { ...m, x: bleep(cleanText(m.x, 200)) };
   if (m.t === 'name' && rude(m.x)) return { ...m, x: '' };
   // the host's own words are up to the host

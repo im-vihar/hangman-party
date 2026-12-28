@@ -21,6 +21,8 @@ no accounts and nothing to install. up to 8 people, and it works on phones.
 - 380 words built in, or type in your own words and names
 - the host can pick the word every round
 - board mode for a tv or class computer: that screen just shows everyone's progress and the scores, and up to 30 people can join
+- last words: when you die you get 5 seconds to type something, and it hangs over you until you die again
+- everyone on a rope swings around properly. grab someone and throw them
 - chat, and you can see when someone's typing. the host can turn it off, or turn on censor mode for bad words and names
 - the host can kick people, skip a word or make someone else host (click the crown)
 - if the host leaves the next person takes over. if you refresh you go back into the same game
