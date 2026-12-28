@@ -9,6 +9,7 @@ online hangman with your friends. make a room, send them the link and play.
 - race: everyone gets the same word, first one to get it wins the round. you lose points for wrong guesses
 - together: you all share 6 lives and you can't guess twice in a row
 - stump them: take turns picking the word, you get points when they guess wrong. if nobody gets it you get 0
+- rooms are 4 numbers and you can name them. make yours public and it shows up on everyone's start screen
 - up to 8 people, works alone too
 - 380 words: animals, tech, food, aussie and hard. it tells you what the word means after
 - the host gets a crown. click it to kick people, skip a word, end the game or make someone else host

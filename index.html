@@ -50,21 +50,30 @@ button:disabled { cursor: default; }
 .mark path, .mark circle { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; animation: draw .7s ease-out both; }
 .mark circle { animation-delay: .45s; animation-duration: .4s; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-#menu h1 { font-size: clamp(38px, 10vw, 78px); letter-spacing: -.02em; margin: 18px 0 clamp(20px, 5vh, 46px); white-space: nowrap; }
+#menu h1 { font-size: clamp(38px, 10vw, 78px); letter-spacing: -.02em; margin: 18px 0 0; white-space: nowrap; }
+.by { margin: 16px 0 clamp(16px, 4vh, 38px); color: var(--dim); }
+.by a { color: var(--cream); font-weight: 500; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; padding: 10px 0; }
+.by a:hover { color: var(--mint); }
 #menu h1 i { font-style: normal; display: inline-block; position: relative; }
 #menu h1 i::before { content: ''; position: absolute; left: .06em; right: .06em; bottom: 0; height: .09em; border-radius: .1em; background: var(--cream); transition: opacity .2s .1s; }
 #menu h1 i b { font-weight: 400; display: inline-block; opacity: 0; transform: translateY(.35em) scale(.7); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1), opacity .1s; }
 #menu h1.done i::before { opacity: 0; }
 #menu h1.done i b { opacity: 1; transform: none; }
 .list { position: relative; width: min(100%, 370px); }
-.list::before { content: ''; position: absolute; left: 0; top: 14px; width: 24px; height: 24px; border-radius: 50%; border: 5px solid var(--mint); transform: translateY(calc(var(--at, 0) * 52px)); transition: transform .18s cubic-bezier(.3, 1.4, .5, 1); }
+.list::before { content: ''; position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 5px solid var(--mint); transform: translateY(var(--at, 14px)); transition: transform .18s cubic-bezier(.3, 1.4, .5, 1); }
 .list button { display: flex; align-items: center; width: 100%; height: 52px; padding-left: 44px; font: 400 22px/1 var(--big); color: var(--dim); text-align: left; transition: color .12s; }
 .list button span { margin-left: auto; font: 400 17px/1 Rubik, sans-serif; }
 .list button[data-at] { color: var(--cream); }
 .list button[data-at] span { color: var(--mint); }
 .list button:focus-visible { outline: none; }
 .foot { margin-top: clamp(18px, 5vh, 44px); min-height: 1.45em; }
-@media (hover: none) { .list button span { display: none; } }
+@media (hover: none) { .list button:not(.open) span { display: none; } }
+#menu .rooms { margin-top: 18px; padding-top: 18px; border-top: 2px solid var(--line); text-align: left; }
+#menu .rooms h2 { font-size: 17px; color: var(--mint); margin-bottom: 6px; }
+.list .open { height: 46px; font: 500 18px/1 Rubik, sans-serif; color: var(--cream); }
+.list .open span { font-size: 16px; color: var(--dim); flex: none; padding-left: 14px; }
+.list .open[data-at] { color: var(--mint); }
+.list .open b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
 #menu h2 { font-size: clamp(28px, 6vw, 40px); }
 .who { width: min(100%, 400px); display: grid; gap: 22px; margin-top: 6px; }
 .who .field { text-align: center; }
@@ -92,7 +101,14 @@ body.room { grid-template-columns: minmax(0, 1fr) 320px; }
 #sign { text-align: center; transition: opacity .16s; }
 #sign:not(:empty) { padding: 4px 0 20px; }
 #sign h2 { font-size: clamp(30px, 7cqw, 54px); }
+.title { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0 20px; min-height: 54px; }
+#sign .title h2 { font-size: clamp(26px, 6cqw, 44px); overflow-wrap: anywhere; }
+.title form { display: flex; gap: 16px; width: min(100%, 460px); }
+#sign .title .btn { margin: 0; height: 54px; }
+.code { font: 400 30px/1 var(--big); color: var(--mint); }
 #sign .btn { margin-top: 18px; height: 46px; font-size: 17px; }
+.share { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0 26px; margin-top: 10px; }
+#sign .share .btn { margin: 0; }
 #panel.swap, #sign.swap { opacity: 0; }
 
 /* the gallows, same drawing as the logo */
@@ -243,6 +259,12 @@ body[data-look=end] .fig { max-height: 62%; margin-top: auto; }
 
 dialog { border: 2px solid var(--line); background: var(--ink); color: var(--cream); padding: 28px; width: min(430px, calc(100vw - 32px)); margin: auto; }
 dialog::backdrop { background: rgb(20 18 16 / .75); }
+/* pops up a little, drops away a bit quicker */
+dialog, dialog::backdrop { opacity: 0; transition: opacity .14s ease-in, transform .14s ease-in, overlay .14s allow-discrete, display .14s allow-discrete; }
+dialog { transform: translateY(10px) scale(.96); }
+dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: .22s; transition-timing-function: ease-out; }
+dialog[open] { transform: none; transition-timing-function: ease-out, cubic-bezier(.3, 1.5, .5, 1); }
+@starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } dialog[open] { transform: translateY(10px) scale(.96); } }
 dialog h2 { font-size: 30px; margin-bottom: 14px; }
 dialog dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 20px; }
 dialog dd { font-family: var(--big); color: var(--mint); }
@@ -277,6 +299,11 @@ dialog .link { margin-top: 14px; }
   .crowd .crown { width: 11px; height: 10px; margin-right: 2px; vertical-align: 0; }
   .crowd .slot.me { flex-grow: 1.5; }
   #chat .field { font-size: 16px; }
+}
+@media (max-height: 860px) {
+  #menu { padding: 16px 24px; } .mark { width: clamp(72px, 14vh, 120px); }
+  #menu h1 { margin: 12px 0 0; font-size: clamp(38px, 10vw, 66px); }
+  .list button { height: 46px; } .list .open { height: 40px; } #menu .rooms { margin-top: 10px; padding-top: 14px; } .foot { margin-top: 14px; } .by { margin: 14px 0 12px; }
 }
 @media (max-height: 700px) and (min-width: 641px) { .key { height: 42px; } #say { margin: 8px 0; } #wall { height: clamp(190px, 38dvh, 300px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
@@ -702,7 +729,7 @@ const newState = () => ({
   host: null, phase: 'lobby', cfg: { mode: 'race', pack: 'mix', rounds: 5, secs: 75 },
   pl: [], n: 0, total: 0, q: [], w: '', clue: '', by: null, auto: false,
   st: 0, dl: 0, b: {}, last: null, saved: 0, setGot: 0,
-  chat: [], cn: 0, ban: []
+  chat: [], cn: 0, ban: [], pub: false, name: ''
 });
 
 const online = S => S.pl.filter(p => p.on);
@@ -717,6 +744,7 @@ function cleanWord(w) {
   return /^[a-z][a-z' -]{1,18}[a-z]$/.test(w) && letters(w).length > 1 ? w : null;
 }
 const cleanText = (t, max) => typeof t === 'string' ? [...t.replace(/[\x00-\x1f\u200b-\u200f\u202a-\u202e]/g, '').trim()].slice(0, max).join('') : '';
+const roomName = S => S.name || `${player(S, S.host)?.name || 'someone'}'s room`;
 const cleanName = t => cleanText(t, 12) || 'someone';
 
 function freeCol(S, want, id) {
@@ -818,6 +846,18 @@ function apply(S, e, id, nick, time) {
       if (SECS.includes(n.secs)) c.secs = n.secs;
       break;
     }
+    case 'name': {
+      const was = roomName(S);
+      if (!isHost) break;
+      S.name = cleanText(e.x, 24);
+      if (roomName(S) !== was) post(S, `room is called ${roomName(S)} now`);
+      break;
+    }
+    case 'pub':
+      if (!isHost || S.pub === !!e.v) break;
+      S.pub = !!e.v;
+      post(S, S.pub ? 'room is public now, anyone can join' : 'room is private now');
+      break;
     case 'rdy':
       if (me && S.phase === 'lobby') me.rdy = !!e.v;
       break;
@@ -937,7 +977,7 @@ const Net = {
 
   open(code, fresh, saved) {
     this.close();
-    this.code = code; this.S = saved || null; this.misses = this.nos = 0; this.off = null;
+    this.code = code; this.S = saved || null; this.misses = this.nos = 0; this.off = null; this.fresh = !!fresh;
     this.addr = this.base() + '-' + this.pid + '-' + Math.random().toString(36).slice(2, 7);
     this.onstatus('joining');
     const run = this.run, p = this.peer = new Peer(this.addr, { debug: 0 });
@@ -1093,7 +1133,7 @@ const Net = {
     if (joining ? this.role : this.role !== 'host' || this.door) return;
     const run = this.run, d = this.door = new Peer(this.base(), { debug: 0 });
     let was = false;
-    d.on('open', () => { was = true; if (joining && !this.role && run === this.run && this.door === d) this.host(true); });
+    d.on('open', () => { was = true; this.fresh = false; if (joining && !this.role && run === this.run && this.door === d) this.host(true); });
     d.on('connection', c => { if (run === this.run) this.greet(c); });
     d.on('error', e => {
       // losing the matchmaking server is fine, friends already here stay connected
@@ -1101,6 +1141,8 @@ const Net = {
       this.door = null;
       was ? this.spare.push(d) : d.destroy();
       if (!this.role) return e.type === 'unavailable-id' ? this.knock(this.base()) : this.later(1500, () => this.claim(true));
+      // brand new room but someone already has that number, so pick another
+      if (this.fresh && !this.conns.size && e.type === 'unavailable-id' && this.onstatus('taken') === true) return;
       if (++this.claims < 4 || this.claims % 4 === 0) this.probe();
       this.later(Math.min(700 * this.claims, 5000), () => this.claim());
     });
@@ -1198,6 +1240,121 @@ const Net = {
     if (S.phase === 'play') return this.send({ t: 'time', n: S.n });
     const [w, c] = randomWord(S.cfg.pack);
     this.send(S.phase === 'pick' ? { t: 'word', n: S.n, w, c, auto: 1 } : { t: 'next', n: S.n, w, c });
+  }
+};
+
+/* ---------- public rooms ----------
+   there's no server to keep a list, so whichever public room gets this address
+   first keeps it. other public rooms tell it about themselves and start screens
+   ask it what's open. if it goes away the next public room grabs the address. */
+const Board = {
+  ID: 'hmparty-public-rooms', mode: null, room: null, door: null, peer: null, up: null,
+  rooms: new Map(), conns: new Set(), run: 0, list: [], onlist() {},
+
+  set(mode, room = null) {
+    const news = JSON.stringify(room) !== JSON.stringify(this.room);
+    this.room = room;
+    if (mode !== this.mode) {
+      this.stop();
+      this.mode = mode;
+      if (!mode) return;
+      this.loop = setInterval(() => this.tick(), 6000);
+      return mode === 'host' ? this.hold() : this.ask();
+    }
+    if (news) this.door ? this.push() : this.tell();
+  },
+  stop() {
+    this.run++;
+    clearInterval(this.loop);
+    const old = [this.door, this.peer];
+    this.door = this.peer = this.up = this.mode = null; this.tries = 0;
+    this.rooms.clear(); this.conns.clear();
+    old.forEach(p => p?.destroy());
+    this.show([]);
+  },
+  later(ms, fn) { const run = this.run; setTimeout(() => { if (run === this.run) fn(); }, ms); },
+  tidy(r) {
+    if (!r || typeof r !== 'object' || !/^\d{4}$/.test(r.code)) return null;
+    return { code: String(r.code), name: cleanText(r.name, 24) || 'a room', n: Math.min(ROOM_MAX, Math.max(1, r.n | 0)), on: !!r.on };
+  },
+  show(rooms) {
+    const had = new Set(), list = rooms.map(r => this.tidy(r)).filter(r => r && !had.has(r.code) && had.add(r.code)).slice(0, 30);
+    if (JSON.stringify(list) === JSON.stringify(this.list)) return;
+    this.list = list; this.onlist(list);
+  },
+  tell() { if (this.room && this.up?.open) this.up.send({ room: this.room }); },
+  push() {
+    const rooms = [this.room, ...[...this.rooms.values()].map(x => x.r)];
+    for (const c of this.conns) if (c.open) c.send({ rooms });
+  },
+  tick() {
+    const now = Date.now();
+    if (this.door) {
+      for (const [c, x] of this.rooms) if (now - x.heard > 30000) { this.rooms.delete(c); c.close(); }
+      return this.push();
+    }
+    if (this.up && now - this.heard > 30000) return this.up.close();
+    this.tell();
+  },
+
+  /* a public room, trying to be the one with the list */
+  hold() {
+    const run = this.run, d = new Peer(this.ID, { debug: 0 });
+    this.door = d;
+    d.on('connection', c => {
+      if (run !== this.run) return;
+      c.on('open', () => { if (this.conns.size > 200) return c.close(); this.conns.add(c); this.push(); });
+      c.on('data', m => {
+        const r = run === this.run && this.tidy(m?.room);
+        if (!r) return;
+        const was = this.rooms.get(c);
+        this.rooms.set(c, { r, heard: Date.now() });
+        if (JSON.stringify(was?.r) !== JSON.stringify(r)) this.push();
+      });
+      c.on('close', () => { this.conns.delete(c); if (this.rooms.delete(c) && run === this.run) this.push(); });
+    });
+    let was = false;
+    d.on('open', () => { was = true; });
+    d.on('error', e => {
+      if (run !== this.run || this.door !== d || (was && e.type !== 'unavailable-id')) return;
+      this.door = null; this.rooms.clear(); this.conns.clear();
+      d.destroy();
+      this.ask();
+    });
+    d.on('disconnected', () => this.later(1500, () => { if (this.door === d && !d.destroyed && d.disconnected) d.reconnect(); }));
+  },
+  /* everyone else asks whoever has it. peerjs is really slow to say nobody's
+     there, so start another try every couple of seconds and keep the first that opens */
+  ask() {
+    if (this.up || this.door) return;
+    const run = this.run;
+    this.again();
+    let p = this.peer;
+    if (!p || p.destroyed || p.disconnected) {
+      p?.destroy();
+      p = this.peer = new Peer('hmparty-look-' + Math.random().toString(36).slice(2, 12), { debug: 0 });
+      p.on('open', () => { if (run === this.run && this.peer === p) this.ask(); });
+      p.on('error', e => {
+        if (run !== this.run || this.peer !== p || this.up) return;
+        if (e.type === 'peer-unavailable') return this.show([]);
+        this.peer = null; p.destroy();
+      });
+      return;
+    }
+    if (!p.open) return;
+    const c = p.connect(this.ID, { reliable: true, serialization: 'json' });
+    if (!c) return;
+    c.on('open', () => { if (run !== this.run || this.up || this.door) return c.close(); this.up = c; this.heard = Date.now(); this.tell(); });
+    c.on('data', m => { if (this.up === c && Array.isArray(m?.rooms)) { this.heard = Date.now(); this.show(m.rooms); } });
+    c.on('close', () => { if (this.up === c) { this.up = null; this.tries = 0; this.again(); } });
+    this.later(10000, () => { if (this.up !== c) c.close(); });
+  },
+  again() {
+    clearTimeout(this.wait);
+    const run = this.run, host = this.mode === 'host';
+    this.tries = (this.tries || 0) + 1;
+    this.wait = setTimeout(() => { if (run === this.run && !this.up && !this.door) host ? this.hold() : this.ask(); },
+      host ? 1500 + Math.random() * 1000 : this.tries < 10 ? 2000 : 5000);
   }
 };
 
@@ -1401,18 +1558,10 @@ function setSign(key, make) {
 
 /* ---- front page ---- */
 const me = { name: store.get('name', ''), col: store.get('col', Math.floor(Math.random() * COLS)) };
-const codeIn = t => (t.split('#').pop().toLowerCase().trim().match(/^[a-z]{5,8}$/) || [''])[0];
+const codeIn = t => (t.split('#').pop().trim().match(/^\d{4}$/) || [''])[0];
 let invited = codeIn(location.hash), status = '';
 
-/* room codes are one made up word, so you can just yell it across the room */
-const BITS = ['b d f g h j k l m n p r s t v w y z bl fl gl gr pl sn sp tw', 'a e i o u',
-  'mb nk zz bb pp ff nd dl mp ng nt sk rk st bl rb lf zl nj ddl mm', 'o a y er et it us ax ob ot um ix'].map(s => s.split(' '));
-const RUDE = /nig|fag|cun|kun|cum|tit|pis|dik|dyk|rap|pak|sex|slu|puss|wank|coon|spi|jiz|bast|pen|kik|gim|homo|fuk|shi/;
-function newCode() {
-  let c;
-  do c = BITS.map(b => b[Math.floor(Math.random() * b.length)]).join(''); while (RUDE.test(c));
-  return c;
-}
+const newCode = () => String(1000 + Math.floor(Math.random() * 9000));
 
 const menu = $('#menu');
 let screen = '', menuTimer, at = 0;
@@ -1448,20 +1597,44 @@ function showMenu() {
       [Sound.on ? 'sound on' : 'sound off', 'o', b => { $('#mute').click(); b.firstChild.textContent = Sound.on ? 'sound on' : 'sound off'; }]
     ];
     const box = el('div', { class: 'list' });
-    items.forEach(([t, k, go], i) => box.append(el('button', { 'data-key': k, onmouseenter: () => pick(i), onfocus: () => pick(i), onclick(e) { go(e.currentTarget); } }, t, el('span', { 'aria-hidden': 'true' }, k))));
+    items.forEach(([t, k, go], i) => box.append(el('button', { 'data-key': k, onclick(e) { go(e.currentTarget); } }, t, el('span', { 'aria-hidden': 'true' }, k))));
     const pick = i => {
-      at = (i + items.length) % items.length;
-      box.style.setProperty('--at', at);
-      [...box.children].forEach((b, k) => b.toggleAttribute('data-at', k === at));
+      const rows = box.rows();
+      at = (i + rows.length) % rows.length;
+      rows.forEach((b, k) => b.toggleAttribute('data-at', k === at));
+      box.style.setProperty('--at', rows[at].offsetTop + rows[at].offsetHeight / 2 - 12 + 'px');
     };
+    box.rows = () => [...box.querySelectorAll('button')];
     box.pick = pick;
-    pick(at);
-    const dead = store.get('stats', {}).hanged || 0, words = Object.values(PACKS).join('\n').split('\n').length;
-    const foot = el('p', { class: 'foot note', role: 'status' }, status || dead ? `made by vihar. you've died ${dead === 1 ? 'once' : dead + ' times'}` : `made by vihar, ${words} words so far`);
+    box.onmouseover = box.onfocusin = e => { const b = e.target.closest('button'); if (b) pick(box.rows().indexOf(b)); };
+    box.addEventListener('focusin', box.onfocusin);
+    fillRooms(box);
+    at = Math.min(at, items.length - 1);
+    setTimeout(() => pick(at));
+    const dead = store.get('stats', {}).hanged || 0;
+    const by = el('p', { class: 'by' }, 'made by ', el('a', { href: 'https://vihar.cc', target: '_blank', rel: 'noopener' }, 'vihar modugula'));
+    const foot = el('p', { class: 'foot note', role: 'status' }, status || (dead ? `you've died ${dead === 1 ? 'once' : dead + ' times'}` : ''));
     status = '';
-    return [mark(), h, box, foot];
+    return [mark(), h, by, box, foot];
   });
 }
+/* public rooms get their own bit under the menu, the keys work on them too */
+function fillRooms(box) {
+  const rooms = Board.list.filter(r => r.n < ROOM_MAX).slice(0, 5);
+  box.querySelector('.rooms')?.remove();
+  box.append(el('div', { class: 'rooms' }, el('h2', {}, 'public rooms'), rooms.length ? rooms.map(r =>
+    el('button', { class: 'open', 'aria-label': `join ${r.name}, ${r.n} of ${ROOM_MAX} people${r.on ? ', already playing' : ''}`, onclick() { invited = r.code; showWho(); } },
+      el('b', {}, r.name), el('span', {}, `${r.on ? 'playing ' : ''}${r.n}/${ROOM_MAX}`))) : el('p', { class: 'note' }, 'none open right now')));
+}
+Board.onlist = () => { const box = $('.list'); if (screen === 'menu' && box?.pick) { fillRooms(box); box.pick(Math.min(at, box.rows().length - 1)); } };
+function boardTick() {
+  if (typeof Peer === 'undefined') return;
+  const S = Net.S;
+  if (mode === 'out') Board.set('look');
+  else if (Net.role === 'host' && S?.pub) Board.set('host', { code: Net.code, name: roomName(S), n: online(S).length, on: S.phase !== 'lobby' });
+  else Board.set(null);
+}
+
 /* arrows or j/k to move, enter to pick, or just press the letter */
 addEventListener('keydown', e => {
   if (menu.hidden || $('#box').open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1469,9 +1642,9 @@ addEventListener('keydown', e => {
   const box = $('.list');
   if (screen !== 'menu' || !box) return;
   const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key];
-  if (step) { e.preventDefault(); box.pick(at + step); box.children[at].focus({ preventScroll: true }); }
-  else if (e.key === 'Enter' && !e.target.matches('button')) { e.preventDefault(); box.children[at].click(); }
-  else if (!e.repeat) { const b = box.querySelector(`[data-key="${CSS.escape(e.key)}"]`); if (b) { e.preventDefault(); box.pick([...box.children].indexOf(b)); b.click(); } }
+  if (step) { e.preventDefault(); box.pick(at + step); box.rows()[at].focus({ preventScroll: true }); }
+  else if (e.key === 'Enter' && !e.target.matches('button, a')) { e.preventDefault(); box.rows()[at].click(); }
+  else if (!e.repeat) { const b = box.querySelector(`[data-key="${CSS.escape(e.key)}"]`); if (b) { e.preventDefault(); box.pick(box.rows().indexOf(b)); b.click(); } }
 });
 function back() {
   invited = ''; history.replaceState(null, '', location.pathname);
@@ -1481,12 +1654,12 @@ const wiggle = n => { n.focus(); n.animate([{ translate: '0' }, { translate: '-8
 
 function showCode() {
   show('code', () => {
-    const code = el('input', { class: 'field', placeholder: 'wombo', 'aria-label': 'Room code', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'data-focus': true });
+    const code = el('input', { class: 'field', inputmode: 'numeric', placeholder: '4821', 'aria-label': 'Room code', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'data-focus': true });
     const note = el('p', { class: 'note', role: 'status' }, 'or just open the link they sent');
     return [el('h2', {}, "what's the code?"), el('form', { class: 'who', onsubmit(e) {
       e.preventDefault();
       const c = codeIn(code.value);
-      if (!c) { setText(note, "that's not a code, it's one word like wombo"); return wiggle(code); }
+      if (!c) { setText(note, "that's not a code, it's 4 numbers"); return wiggle(code); }
       invited = c; showWho();
     } }, code, note, el('button', { class: 'btn' }, 'next'), el('button', { class: 'link', type: 'button', onclick: back }, 'back'))];
   });
@@ -1503,7 +1676,7 @@ function showWho() {
       onclick() { me.col = i; store.set('col', i); [...heads.children].forEach((b, k) => b.setAttribute('aria-checked', String(k === i))); draw(); }
     })));
     draw();
-    return [el('h2', {}, invited ? 'joining ' + invited : 'who are you?'), el('form', { class: 'who', onsubmit(e) {
+    return [el('h2', {}, invited ? 'joining ' + (Board.list.find(r => r.code === invited)?.name || invited) : 'who are you?'), el('form', { class: 'who', onsubmit(e) {
       e.preventDefault();
       if (!me.name) return wiggle(name);
       enter(invited || newCode(), !invited);
@@ -1613,12 +1786,13 @@ addEventListener('hashchange', () => {
   if (mode === 'in') leave();
   invited = c; history.replaceState(null, '', '#' + c); showHome();
 });
-addEventListener('pagehide', () => { if (Net.code) { const c = Net.code; Net.close(); tab.set('room', c); } });
+addEventListener('pagehide', () => { Board.set(null); if (Net.code) { const c = Net.code; Net.close(); tab.set('room', c); } });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 let netState = '';
 Net.onstatus = s => {
   netState = s;
+  if (s === 'taken') { enter(newCode(), true); return true; }
   if (s === 'full') return leave("that room's full, max is 8");
   if (s === 'kicked') return leave("you got kicked from that room");
   if (s === 'dead') return leave("couldn't connect to that room. try the same wifi or just make a new one");
@@ -1828,16 +2002,32 @@ function topStrip(S) {
   if (S.phase === 'play' || S.phase === 'reveal') setSign('none', () => []);
 }
 
+const showPub = () => sign.querySelectorAll('[data-pub]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.pub === String(!!Net.S?.pub))));
 function lobbyView(S) {
   const host = S.host === Net.pid, code = Net.code;
-  setSign('room' + code, () => {
+  setSign('room' + code + host, () => {
     const b = el('button', { class: 'btn', onclick() {
       const link = location.origin + location.pathname + '#' + code;
       const said = t => { setText(b, t); setTimeout(() => setText(b, 'copy link'), 1600); };
       navigator.clipboard?.writeText(link).then(() => said('copied'), () => { prompt('copy this link', link); }) ?? prompt('copy this link', link);
     } }, 'copy link');
-    return [el('h2', {}, code), b];
+    const pub = el('div', { class: 'opts', role: 'radiogroup', 'aria-label': 'who can join' }, [['private', false], ['public', true]].map(([t, v]) =>
+      el('button', { class: 'opt', role: 'radio', 'data-pub': String(v), disabled: !host, onclick: () => act({ t: 'pub', v }) }, t)));
+    setTimeout(showPub);
+    const title = el('div', { class: 'title' }), h = el('h2', { id: 'rname' }, roomName(Net.S));
+    const plain = () => { setText(h, roomName(Net.S)); title.replaceChildren(h, ...(host ? [el('button', { class: 'link', onclick: edit }, 'rename')] : [])); };
+    const edit = () => {
+      const n = el('input', { class: 'field', maxlength: 24, value: Net.S.name, placeholder: roomName(Net.S), 'aria-label': 'Room name', autocomplete: 'off', spellcheck: 'false' });
+      n.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); plain(); } };
+      title.replaceChildren(el('form', { onsubmit(e) { e.preventDefault(); act({ t: 'name', x: n.value }); plain(); } }, n, el('button', { class: 'btn' }, 'save')));
+      n.focus(); n.select();
+    };
+    plain();
+    return [title, el('div', { class: 'share' }, el('b', { class: 'code', 'aria-label': 'room code ' + code }, code), b, pub)];
   });
+  const rname = $('#rname');
+  if (rname) setText(rname, roomName(S));
+  showPub();
   setPanel('lobby' + host, () => {
     const pickOne = (label, key, items, cls = 'opt') => el('div', { class: cls === 'opt' ? 'opts' : '', role: 'radiogroup', 'aria-label': label },
       items.map(([v, ...kids]) => el('button', { class: cls, role: 'radio', 'data-k': key, 'data-v': v, disabled: !host, onclick: () => act({ t: 'cfg', c: { [key]: v } }) }, ...kids)));
@@ -1989,6 +2179,7 @@ function confetti() {
 /* ---- go ---- */
 Net.pid = tab.get('pid') || newPid();
 paintMute();
+setInterval(boardTick, 1000);
 setInterval(() => {
   if (typers.size) drawTyping();
   for (const [l, t] of waiting) if (Date.now() - t > 4000) waiting.delete(l);
