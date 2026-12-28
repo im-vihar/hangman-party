@@ -15,8 +15,8 @@ no accounts and nothing to install. up to 8 people, works on phones, and you can
 ## features
 
 - room codes are 4 numbers. name your room, or make it public so it shows up on everyone's start screen
-- 380 words: animals, tech, food, aussie and hard. it tells you what the word means after
-- type in your own words or names, or let the host pick the word every round
+- 380 words built in, or type in your own words and names
+- the host can pick the word every round
 - board mode for a tv or class computer: that screen just shows everyone's progress and the scores, and up to 30 people can join
 - chat, and you can see when someone's typing. the host can turn it off, or turn on censor mode for bad words and names
 - the host can kick people, skip a word or make someone else host (click the crown)
@@ -33,7 +33,7 @@ then open localhost:8000. open it in two tabs to test multiplayer.
 
 ## how it works
 
-it's one html file with plain js, no backend. browsers connect to each other with [peerjs](https://peerjs.com). guesses go to the host, the host sends them to everyone in the same order and every browser runs the same rules on them. so everyone has a full copy of the game, that's how someone else can take over.
+it's plain html, css and js, no backend. browsers connect to each other with [peerjs](https://peerjs.com). guesses go to the host, the host sends them to everyone in the same order and every browser runs the same rules on them. so everyone has a full copy of the game, that's how someone else can take over.
 
 the word filter is from my 2048 duels and the word list is [better-profane-words](https://github.com/awdev1/better-profane-words) (GPL-3.0).
 
