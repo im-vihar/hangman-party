@@ -46,7 +46,7 @@ the word filter is from my 2048 duels and the word list is [better-profane-words
 
 ## ai usage
 ai was used for 
-- creation of the logo
+- ~~creation of the logo~~ (now drawn by me in mspaint)
 - a few of the animations
 - minorly in messages or text shown to the user (e.g this screen description in host panel)
 - assistance in the peer js implementation
