@@ -40,7 +40,18 @@ then open localhost:8000. open it in two tabs to test multiplayer.
 ## how it works
 
 plain html, css and js, no backend. peerjs connects browsers directly. guesses go to host, host sends them out in order, every browser runs same rules. everyone has full game state, so someone else can take over if host leaves.
+tbh 2048 duels was simple with 2 people, but sending and recieving data between multiple people (handling 30 users) was hard and was the main reason for so much time.
 
 the word filter is from my 2048 duels and the word list is [better-profane-words](https://github.com/awdev1/better-profane-words) ([GPL-3.0](js/profane-words.LICENSE)).
+
+## ai usage
+ai was used for 
+- creation of the logo
+- a few of the animations
+- minorly in messages or text shown to the user (e.g this screen description in host panel)
+- assistance in the peer js implementation
+- a little bit of bot logic
+
+otherwise 80% - 90% of the code is human written.
 
 made by [vihar modugula](https://vihar.cc)
